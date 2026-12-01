@@ -15,7 +15,11 @@ export function reconcileProjectOrder(
         }
       })
     : saved;
-  return [...new Set([...retained, ...current])];
+  // 修复依据：旧逻辑把未记录的项目追加到末尾，但手机远控、TapMaker 恢复登记、插件项目
+  // 等入口没有创建弹窗的 prepend 回调，Host 又把新项目 position 设为首位；按目录顺序前插
+  // 才能让新项目排在第一位。已记录项目（包括暂时离线的入口）保留手动位置。
+  const existing = new Set(retained);
+  return [...new Set([...current.filter((key) => !existing.has(key)), ...retained])];
 }
 export function moveProjectOrder(
   saved: readonly string[],
