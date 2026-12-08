@@ -56,6 +56,7 @@ import { WorkflowRunDirectorySidePane } from "@/app-shell/WorkflowRunDirectorySi
 import { WorkflowActorSessionSidePane } from "@/app-shell/WorkflowActorSessionSidePane.js";
 import { WorkflowWorkspaceSidePane } from "@/app-shell/WorkflowWorkspaceSidePane.js";
 import { WorkflowArtifactSidePane } from "@/app-shell/WorkflowArtifactSidePane.js";
+import { AttachmentPreviewSidePane } from "@/attachment-preview/index.js";
 import { TapTapPreviewSidePaneContent } from "@/taptap-maker/TapTapPreviewSidePaneContent.js";
 import { PluginBrowserCompareSidePaneContent } from "@/plugin-browser-compare/PluginBrowserCompareSidePaneContent.js";
 import {
@@ -1379,6 +1380,18 @@ export function AnimatedSidePanePanel({
                           />
                         ) : tab.type === "extension-logs" ? (
                           <ExtensionLogsPane visible={isVisible && tab.id === visibleActiveTabId} />
+                        ) : tab.type === "attachment-preview" ? (
+                          <AttachmentPreviewSidePane
+                            tab={tab}
+                            onOpenBrowserUrl={onOpenBrowserUrl}
+                            renderHeavyContent={shouldRenderPreviewPaneHeavyContent({
+                              isActiveTab: tab.id === visibleActiveTabId,
+                              isMediaPreview: tab.mediaType.startsWith("video/"),
+                              isResizeSettling: isWindowResizeSettling,
+                              isSidePaneVisible: isVisible,
+                              visibleInlineSizePx: sidePaneVisibleInlineSizePx,
+                            })}
+                          />
                         ) : (
                           <HumanBrowserView
                             browserKey={tab.id}

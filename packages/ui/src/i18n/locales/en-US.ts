@@ -7241,6 +7241,268 @@ const enUS: Record<string, string> = {
   "voiceInput.error.audio_limit_exceeded":
     "The recording reached the maximum length. The recognized text was kept.",
   "voiceInput.error.failed": "Speech recognition failed. Try again.",
+  // ── ZCode 4.2.0 upstream keys ──
+  "codingPlan.credits.title": "Credits packs",
+  "codingPlan.credits.info": "Credits usage information",
+  "codingPlan.credits.rules":
+    "Credits are used automatically when your 5-hour or weekly plan quota runs out. Packs expiring first are used first.",
+  "codingPlan.credits.rulesLink": "Credits pack usage rules",
+  "codingPlan.credits.history": "Purchase history",
+  "codingPlan.credits.buy": "Buy now",
+  "codingPlan.credits.used": "used",
+  "codingPlan.credits.expires": "Expires: {time}",
+  "codingPlan.credits.empty": "No active credits packs",
+  "codingPlan.credits.loadFailed": "Unable to load credits balance. Refresh to try again.",
+  "codingPlan.credits.planRequired":
+    "An active personal paid plan is required to use credits. Purchase history is still available.",
+  "codingPlan.credits.limit":
+    "Monthly purchase limit reached. Try again next calendar month (Beijing time).",
+  "codingPlan.credits.purchaseUnavailable":
+    "Purchase eligibility is unavailable. Refresh to try again.",
+  "codingPlan.credits.purchaseIneligible": "Your plan is not eligible to buy credits packs.",
+  "codingPlan.credits.purchaseNoProducts": "No credits packs are currently available for purchase.",
+  "codingPlan.credits.purchaseUnsupportedVersion":
+    "This plan version does not support buying credits packs.",
+  "newTab.unavailable": "Unavailable in this environment",
+  "newTab.open": "Open",
+  "newTab.recent": "Recently opened",
+  "newTab.searchPlaceholder": "Search files or enter a URL",
+  "newTab.filesPlaceholder": "Search files",
+  "newTab.openWebsite": "Open website",
+  "newTab.results": "Search results",
+  "newTab.loading": "Searching files…",
+  "newTab.searchError": "Could not search files",
+  "newTab.retry": "Retry",
+  "newTab.noResults": "No results",
+  "newTab.noRecent": "No recently opened websites",
+  "newTab.remove": "Remove from recent",
+  "newTab.showMore": "Show more",
+  "newTab.showLess": "Show less",
+  "chat.capsule.files.one": "{count} file changed",
+  "chat.capsule.activity.finished": "Finished",
+  "chat.capsule.activity.history": "Activity history",
+  "conversationShare.manage.revokeDescriptionNoArtifactAccess":
+    "The link stops working now. You can resume it later. Imported copies are not affected.",
+  "conversationShare.manage.revokeDescriptionWithArtifactTtl":
+    "The link stops working now. You can resume it later. People who already opened this share can still download its attachments for up to {minutes} min; imported copies are not affected.",
+  "conversationShare.manage.removeDescriptionWithArtifactTtl":
+    "The link stops working permanently and the shared content is removed. You cannot undo this. People who already opened this share can still download its attachments for up to {minutes} min.",
+  "git.managedWorktree.error.unborn-head":
+    "This repository has no commits. Create an empty initial commit to continue; staged files won't be committed.",
+  "git.managedWorktree.creation.initialize": "Create empty commit and continue",
+  "archives.reason.identity-mismatch":
+    "Couldn't verify the session belongs to this device and project. Its history wasn't deleted.",
+  "git.managedWorktree.error.source-offline":
+    "The device that hosts this project isn't connected. Connect it and try again.",
+  "git.managedWorktree.manage.unsupportedDevice":
+    "This device's KayingCode version can't manage worktrees. Update the remote service first.",
+  "git.managedWorktree.manage.summary.one": "{count} worktree · about {size}",
+  "git.managedWorktree.manage.summaryCount.one": "{count} worktree",
+  "git.managedWorktree.manage.nav": "Worktrees",
+  "git.managedWorktree.manage.summary": "{count} worktrees · about {size}",
+  "git.managedWorktree.manage.summaryCount": "{count} worktrees",
+  "git.managedWorktree.manage.allProjects": "All projects",
+  "git.managedWorktree.manage.projectFilter": "Filter by project",
+  "git.managedWorktree.manage.unassigned": "No project",
+  "git.managedWorktree.manage.refresh": "Refresh",
+  "git.managedWorktree.manage.loadFailed": "Couldn't load worktrees",
+  "git.managedWorktree.manage.empty": "No worktrees yet",
+  "git.managedWorktree.manage.emptyFiltered": "This project has no worktrees",
+  "git.managedWorktree.manage.detached": "detached @ {sha}",
+  "git.managedWorktree.manage.created": "Created {time}",
+  "git.managedWorktree.manage.modified": "Modified {time}",
+  "git.managedWorktree.manage.measuring": "Calculating…",
+  "git.managedWorktree.manage.sizeEstimate":
+    "Estimated from file sizes. Hard links and copy-on-write files can be counted twice.",
+  "git.managedWorktree.manage.status.dirty": "Modified",
+  "git.managedWorktree.manage.status.missing": "Directory missing",
+  "git.managedWorktree.manage.status.sourceMissing": "Source repository missing",
+  "git.managedWorktree.manage.status.removalLeftover": "Removal incomplete",
+  "git.managedWorktree.manage.status.noTasks": "No tasks",
+  "git.managedWorktree.manage.status.creating": "Creating",
+  "git.managedWorktree.manage.status.removing": "Deleting",
+  "git.managedWorktree.manage.status.removeFailed": "Delete failed",
+  "git.managedWorktree.manage.openTask": "Open task",
+  "git.managedWorktree.manage.untitledTask": "Untitled task",
+  "git.managedWorktree.manage.archived": "Archived",
+  "git.managedWorktree.manage.more": "More actions",
+  "git.managedWorktree.manage.delete": "Delete",
+  "git.managedWorktree.manage.prune": "Remove record",
+  "git.managedWorktree.manage.pruneFailed": "Couldn't remove the record",
+  "git.managedWorktree.manage.openInEditorFailed": "Couldn't open in {editor}",
+  "git.managedWorktree.manage.confirm.title": "Delete worktree {name}?",
+  "git.managedWorktree.manage.confirm.directory": "The worktree directory will be deleted.",
+  "git.managedWorktree.manage.confirm.ignored":
+    "Ignored files, such as dependencies and build output, are also deleted.",
+  "git.managedWorktree.manage.confirm.tasks":
+    "Tasks that use it are kept, but they become read-only.",
+  "git.managedWorktree.manage.confirm.discardChanges":
+    "Uncommitted changes and untracked files will be permanently deleted. KayingCode cannot restore them.",
+  "git.managedWorktree.manage.confirm.sourceMissing":
+    "The source repository no longer exists, so uncommitted changes can't be checked. You can't undo this.",
+  "git.managedWorktree.manage.confirm.removalLeftover":
+    "The last removal did not finish. The remaining folder will be deleted.",
+  "git.managedWorktree.manage.confirm.background":
+    "Deletion runs in the background. You can keep working.",
+  "git.managedWorktree.manage.error.dirty": "The worktree has uncommitted changes",
+  "git.managedWorktree.manage.error.running": "A task is running",
+  "git.managedWorktree.manage.error.terminal":
+    "Close the terminals running in this directory first",
+  "git.managedWorktree.manage.error.creating": "This worktree is still being created",
+  "git.managedWorktree.manage.error.generic": "Couldn't delete the worktree",
+  "git.managedWorktree.manage.error.tasks": "A task is using this worktree",
+  "git.managedWorktree.manage.error.removing": "This worktree is being deleted",
+  "git.managedWorktree.manage.error.sessionClose":
+    "Couldn't unload the tasks using this worktree. The worktree was kept.",
+  "remote.error.sourceServerReleaseDnsFailed":
+    "Unable to resolve the remote service download address",
+  "remote.error.sourceServerReleaseDnsFailed.reason":
+    "Check this device’s network or the KayingCode proxy settings.",
+  "remote.runningTask.worktreeCreating": "Task starting in a new worktree",
+  "remote.runningTask.worktreeRemoving": "Worktree being deleted",
+  "workspace.context.pendingSyncChanges": "Pending sync",
+  "workspace.context.noUpstream": "No upstream branch",
+  "workspace.context.commitPush": "Commit & Push",
+  "conversationShare.warning.banner": "Some content is not fully included in the share",
+  "conversationShare.warning.details": "View details",
+  "conversationShare.warning.popoverTitle": "Content not fully included",
+  "conversationShare.warning.groupFiles": "Files not uploaded",
+  "conversationShare.warning.groupDegraded": "Shown in simplified form",
+  "conversationShare.warning.toolPresentationUnavailable":
+    "Turn {turnOrdinal}: {actual} tool result(s), such as file diffs or terminal output, are shown as text only on the share page.",
+  "conversationShare.warning.toolPresentationLimit":
+    "{actual} tool result(s) exceed the share display limit ({limit} content blocks) and are shown as text only on the share page.",
+  "bots.storageRecovery.title": "Bot data needs recovery",
+  "bots.storageRecovery.description":
+    "{files} is damaged. Back it up and rebuild it to continue adding bots.",
+  "bots.storageRecovery.action": "Back up and restore",
+  "bots.storageRecovery.confirmTitle": "Back up and restore Bot data?",
+  "bots.storageRecovery.configImpact":
+    "The config file is damaged. Existing bots must be added again after recovery.",
+  "bots.storageRecovery.stateImpact":
+    "The state file is damaged. Bot configuration is kept, but current task associations, group authorizations and message cursors are reset. Start new sessions or authorize groups again.",
+  "bots.storageRecovery.backupDescription":
+    "Damaged files are backed up in their original directory first. Failed backups stop recovery. Credentials and task history are kept.",
+  "bots.storageRecovery.confirm": "Confirm recovery",
+  "bots.storageRecovery.success":
+    "Backed up and restored. You can add bots again. Backups are in the original file directory.",
+  "bots.storageRecovery.failed":
+    "Recovery did not finish. Check directory permissions and free disk space, then retry. If data changed, review recovery again.",
+  "sidePane.attachmentPreview": "Attachment",
+  "subagentDirectory.status.parked": "Waiting on background work",
+  "sidePane.agentReview": "Agent changes",
+  "sidePane.repositoryReview": "Git changes",
+  "git.branchComparison.truncated": "Too many changed files. Only {shown} files are shown.",
+  "git.branchComparison.truncatedHelp.title": "Why only some files are shown",
+  "git.branchComparison.truncatedHelp.body":
+    "The current branch and its upstream differ in too many files. To keep the panel responsive, Git output is not read after {limit}, so the other files are not shown.",
+  "git.branchComparison.truncatedHelp.hint":
+    "If the upstream branch is wrong, change the tracking branch and refresh. You can also run git diff --stat in a terminal to see all changes.",
+  "git.branchComparison.help.shownLabel": "Shown",
+  "git.branchComparison.help.shownOfTotal": "{shown} / {total} files",
+  "git.branchComparison.help.shownOnly": "{shown} files",
+  "git.branchComparison.help.compareLabel": "Compared",
+  "git.branchComparison.noCommonHistory.title": "Cannot compare with the upstream branch",
+  "git.branchComparison.noCommonHistory.description":
+    "The current branch has no common commit history with {upstream}.",
+  "git.branchComparison.noCommonHistory.helpTitle": "Why the comparison is not possible",
+  "git.branchComparison.noCommonHistory.helpBody":
+    '"All branch changes" needs a common commit between the current branch and its upstream. {branch} tracks {upstream}, which has no common history with {branch}. Common causes:',
+  "git.branchComparison.noCommonHistory.reasonWrongUpstream":
+    "The branch tracks the wrong upstream",
+  "git.branchComparison.noCommonHistory.reasonForcePush":
+    "The upstream was force-pushed with different history",
+  "git.branchComparison.noCommonHistory.reasonShallow":
+    "A shallow clone (--depth) does not have the common commit",
+  "git.branchComparison.noCommonHistory.helpHint":
+    "Change the tracking branch and refresh. Unstaged and staged changes are not affected.",
+  "git.help.open": "Show details",
+  "git.branchComparison.truncatedShort": "Diff too large",
+  "codeViewer.partialPreview": "Showing first 512 KB",
+  "codeViewer.partialPreviewHint":
+    "This file is large, so only the first 512 KB is shown. Use Open to view the full contents.",
+  "codeViewer.partialPreviewBanner": "File exceeds the preview limit. Open it with another tool.",
+  "appHeader.editorName.explorer": "File Explorer",
+  "updateDialog.verifyingInstaller": "Verifying the installer…",
+  "updateDialog.installerVerificationUnavailable": "Cannot verify the installer right now.",
+  "updateDialog.installerSignatureInvalid":
+    "The installer’s digital signature is invalid. Installation was blocked.",
+  "updateDialog.retryVerification": "Retry verification",
+  "updateDialog.keepCurrentVersion": "Keep current version",
+  "settings.dataBaseDirMigrationCorrupt":
+    "The database failed its integrity check. The path and original files were not changed.",
+  "settings.dataBaseDirMigrationSymlink":
+    "The source data directory contains a symbolic link. The path was not changed. Replace the links you want to migrate with actual files or folders, then try again.",
+  "settings.dataBaseDirMigrationUnverified":
+    "The migration could not be verified. The path was not changed. Keep the original files and try again after checking them, or choose another folder.",
+  "settings.browser.otherBrowser.defaultBrowser": "Default browser",
+  "settings.browser.otherBrowser.defaultBrowserDescription":
+    "Choose the built-in browser or an external browser, such as Google Chrome.",
+  "settings.browser.otherBrowser.option.iab": "Built-in browser",
+  "settings.browser.otherBrowser.option.chrome": "Google Chrome",
+  "settings.browser.otherBrowser.option.edge": "Microsoft Edge",
+  "settings.browser.otherBrowser.saveError": "Couldn't save the default browser setting.",
+  "settings.browser.otherBrowser.control.chrome": "Control my Google Chrome",
+  "settings.browser.otherBrowser.control.edge": "Control my Microsoft Edge",
+  "settings.browser.otherBrowser.connected": "Connected",
+  "settings.browser.otherBrowser.notInstalled":
+    "Extension not detected. Install the KayingCode Browser Bridge extension in {browser}.",
+  "settings.browser.otherBrowser.steps.chrome":
+    'To install: open {url} in your browser, turn on "Developer mode" in the top-right corner, then click "Load unpacked" in the top-left corner and select the folder below.',
+  "settings.browser.otherBrowser.steps.edge":
+    'To install: open {url} in your browser, turn on "Developer mode" at the bottom of the left sidebar, then click "Load Unpacked" under "Developer options" at the top of the page and select the folder below.',
+  "settings.browser.otherBrowser.extensionsPageCopied":
+    "Copied. Paste it into your browser to open it.",
+  "settings.browser.otherBrowser.extensionsPageFailed":
+    "Couldn't open the extensions page. Type {url} in your browser's address bar.",
+  "settings.browser.otherBrowser.openFolder": "Open extension folder",
+  "settings.browser.otherBrowser.openFailed": "Couldn't open the extension folder.",
+  "settings.browser.otherBrowser.unavailable":
+    "The connection port is busy. Close extra KayingCode windows or instances and restart KayingCode.",
+  "settings.mcp.form.jsonMultipleServers": "JSON mode can only edit one MCP server at a time",
+  "settings.mcp.form.jsonInvalidServerConfig":
+    "The JSON isn't a valid MCP server configuration object",
+  "settings.mcp.form.jsonMissingServerName": "JSON mode requires a server name",
+  "settings.mcp.form.shareProcess": "Share process across sessions in this project",
+  "settings.mcp.form.shareProcessHint": "Stateful servers may share state between sessions",
+  "settings.modelProvider.apiFormat.title.googleInteractions": "Google Interactions",
+  "settings.modelProvider.apiFormat.title.googleGenerateContent": "Google generateContent",
+  "settings.subagents.model.defaultBuiltIn": "Default",
+  "settings.subagents.model.defaultBuiltIn.tooltip":
+    "Uses GLM-5.3-Flash when the session runs GLM-5.4 / GLM-5.3 on Coding Plan; otherwise follows the main model",
+  "settings.subagents.model.followMain": "Follow main model",
+  "settings.hooks.review.scriptUnbound":
+    "Trust covers only this command, not the scripts it runs. If a script changes, you won't be asked to trust it again. Call the workspace script directly by its relative path to bind its content (on Windows, use the process type).",
+  "chat.changeSummary.latest": "Most recent file changes",
+  "chat.changeSummary.retry": "Could not load changes. Retry",
+  "chat.changeSummary.separateEdits": "Separate edits",
+  "chat.goal.emptyObjective": "Enter a goal after /goal.",
+  "chat.goal.unsupportedCommand":
+    "This Goal command is not supported here. Use /goal <objective> or /goal resume.",
+  "chat.attachments.unreadable.missingContent":
+    "Attachment {filename} has no readable content. Please add it again.",
+  "chat.attachments.unreadable.malformedData":
+    "Attachment {filename} contains invalid data. Please add it again.",
+  "chat.attachments.unreadable.readFailed":
+    "Couldn't read attachment {filename}. Please add it again.",
+  "chat.attachments.clipboardText.unsupported":
+    "Pasting text as an attachment isn't supported on this platform",
+  "chat.attachments.preview.openFile": "Open file preview",
+  "chat.attachments.preview.attachmentUnavailable":
+    "This attachment is no longer available to preview.",
+  "chat.error.runtimeRecycledReconnectFailed":
+    "The KayingCode agent runtime was recycled and reconnecting failed",
+  "chat.quota.personal.low": "Plan quota: {percent} left.",
+  "chat.quota.personal.exhausted": "Plan quota exhausted.",
+  "chat.quota.credits.low":
+    "Plan quota: {percent} left. Packs are used automatically when exhausted.",
+  "chat.quota.credits.exhausted":
+    "Plan quota exhausted. Add credits, upgrade, or wait for a reset.",
+  "chat.quota.credits.using":
+    "Plan quota exhausted. Packs are used automatically, earliest expiry first.",
+  "remoteSync.subagents.builtInModelFollowMain": "Built-in · Follow main model",
+  "remoteSync.subagents.targetModelFollowMain": "Remote: Follow main model",
+
 };
 
 export default enUS;

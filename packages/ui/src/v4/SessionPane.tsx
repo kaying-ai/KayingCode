@@ -285,6 +285,8 @@ export interface SessionPaneProps {
    * Focus 层：全局快捷键（Esc stop）与 add-to-chat 事件只路由到
    * focused pane。单 pane 消费者（V4ChatPane）缺省 true。
    */
+  /** 主区会话窗格：没有指明会话的反馈单取它的模型（见 feedbackSubmitModelContext.ts）。 */
+  feedbackModelSource?: boolean;
   focused?: boolean;
   /**
    * pane 是否真实可见。分屏的非 focused pane 仍传 true；forceMount 的隐藏侧栏 tab 传 false。
@@ -3984,7 +3986,8 @@ export function SessionPane({
             invalidReason={composerEdit.invalidReason}
             workspaceRewind={composerEdit.editSession.workspaceRewind}
             submitting={composerDraftBusy}
-            onRewindWorkspace={handleComposerEditRewindWorkspace}
+            rewindSelected={false}
+            onRewindChange={() => handleComposerEditRewindWorkspace()}
             onCancel={composerEdit.cancelEdit}
           />
         ) : undefined

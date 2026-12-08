@@ -1342,6 +1342,9 @@ export interface IPlatformService {
   /** 同步桌面标题栏亮/暗色，驱动原生窗口控制按钮配色 */
   setTitleBarTheme(theme: DesktopTitleBarTheme): Promise<void>;
 
+  /** 监听外部文件打开请求（拖放或系统“打开方式”带入的附件路径）。 */
+  onOpenAttachmentPaths?(callback: (paths: string[]) => void): () => void;
+
   /** 获取当前设备的稳定标识符
    *
    * - 桌面端：基于 userData 路径的 SHA-256，始终稳定且唯一
