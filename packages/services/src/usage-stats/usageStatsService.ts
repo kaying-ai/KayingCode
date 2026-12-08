@@ -53,6 +53,7 @@ export function createUsageStatsService(
   dependencies: UsageStatsServiceDependencies,
 ): IUsageStatsService {
   return {
+    getCodingPlanCredits: (request) => quotaProvider.getCodingPlanCredits(request),
     async getAppUsageSnapshot(request: AppUsageRequest): Promise<AppUsageSnapshot> {
       return dependencies.kayingcodeAgentService.getAppUsageStats({
         range: request.range,

@@ -6,10 +6,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.js";
-import { useKayingCodeIntl } from "@/i18n/IntlProvider.js";
+import { useRelativeTime, useKayingCodeIntl } from "@/i18n/IntlProvider.js";
 import type { VirtualProject } from "@/project-sidebar/contract.js";
 import { formatCountMessage } from "@/project-sidebar/project-management-view.js";
-import { useRelativeTime } from "@/project-sidebar/ProjectManagementRow.js";
 
 const PAGE = 10;
 

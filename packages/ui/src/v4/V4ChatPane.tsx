@@ -128,6 +128,7 @@ export function V4ChatPane({
     <V4ConversationProvider workspacePath={workspacePath} workspaceIdentity={workspaceIdentity}>
       <SessionPane
         paneId="workspace-main"
+        feedbackModelSource
         readOnly={readOnly}
         sessionId={sessionId}
         openTrigger={openTrigger}

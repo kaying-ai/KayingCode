@@ -9,7 +9,6 @@ import type { ConversationTelemetryFact } from "@zcode/shared/kayingcode-protoco
 
 export interface TaskActivityTracker extends IDisposable {
   readonly onDidChangeRunningTaskCount: Event<number>;
-  readRunningTaskCount(): number;
   readRunningTasks(): SourceServerRunningTask[];
 }
 
@@ -93,7 +92,6 @@ export function createTaskActivityTracker(
   const lifecycle = source?.onAgentRuntimeLifecycle?.(acceptLifecycle);
   return {
     onDidChangeRunningTaskCount: changed.event,
-    readRunningTaskCount: () => runningTaskCount,
     readRunningTasks: () =>
       [...workspaces.values()].flatMap((workspace) =>
         [...workspace.activeSessionIds].map((sessionId) => ({ ...workspace.target, sessionId })),

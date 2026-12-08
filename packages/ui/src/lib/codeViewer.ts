@@ -22,7 +22,9 @@ import {
 
 export { buildUnifiedDiff } from "@/lib/toolDiffPreview.js";
 
-export const FILE_VIEWER_MAX_TEXT_BYTES = 256 * 1024;
+// 文本/代码预览一次读取的上限。必须与 packages/services/src/file/fileService.ts 的
+// MAX_TEXT_READ_BYTES 一致：service 会把 length 硬截到它，UI 调大而 service 不调，读到的仍是旧上限。
+export const FILE_VIEWER_MAX_TEXT_BYTES = 512 * 1024;
 export interface FileCodeViewerSource extends CodeViewerWorkspaceScope {
   type: "file";
   title: string;
@@ -51,6 +53,22 @@ export interface TextCodeViewerSource extends CodeViewerWorkspaceScope {
   path?: string;
   content: string;
   language: BundledLanguage;
+}
+
+export interface RepositoryReviewSource extends CodeViewerWorkspaceScope {
+  type: "repository-review";
+  title: string;
+  path?: string;
+  workspacePath: string;
+}
+
+export interface AgentTurnReviewSource extends CodeViewerWorkspaceScope {
+  type: "agent-turn-review";
+  title: string;
+  path?: string;
+  sessionId: string;
+  messageId: string;
+  items: { path: string; patch: string; additions: number; deletions: number }[];
 }
 
 export interface PatchCodeViewerSource extends CodeViewerWorkspaceScope {
@@ -107,6 +125,8 @@ export type CodeViewerSource =
   | CodeReviewCodeViewerSource
   | TextCodeViewerSource
   | PatchCodeViewerSource
+  | AgentTurnReviewSource
+  | RepositoryReviewSource
   | MultiFileDiffCodeViewerSource
   | ImageCodeViewerSource
   | MediaCodeViewerSource
