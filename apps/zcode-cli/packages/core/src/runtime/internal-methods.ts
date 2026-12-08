@@ -119,6 +119,7 @@ export interface AgentRuntimeCoreMethods {
     input: string,
     options?: {
       goalSummaryTargetID?: string;
+      goalBefore?: SessionGoal | null;
       traceContext?: TraceContext;
       intent?: TurnInputIntentMetadata;
     },
@@ -156,6 +157,7 @@ export interface AgentRuntimeCoreMethods {
     traceContext: TraceContext;
   }): Promise<number>;
   drainPendingInput(options: {
+    abortSignal: AbortSignal;
     activeTurn: ActiveTurnSteeringState;
     events: SessionEvent[];
     traceContext: TraceContext;

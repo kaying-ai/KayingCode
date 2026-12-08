@@ -1,6 +1,6 @@
 # ZCode 4.2.0 采纳评估与升级方案
 
-状态：进行中（2026-12-08）。分支 `feat/upstream-sync-4-2-0`（从 `origin/main` `88209371` 建立）。
+状态：部分采纳（2026-12-08）。分支 `feat/upstream-sync-4-2-0`（从 `origin/main` `88209371` 建立）；本轮只覆盖 CLI / shared / provider 配置范围，`UPSTREAM_BASE.json` 保持 4.0.0。
 来源：官方 `zai-org/ZCode` `upstream/main` 提交 `82a618d43`（`chore: sync ZCode source v4.2.0`，Source-Commit `1fef1eb9a8b3ef6d46f5ef1ca617eef8204a1688`，2026-12-07）。
 上一采纳基线：`UPSTREAM_BASE.json` 4.0.0（`a4b444514`），本轮未更新基线。官方 4.1.x 未单独发布标签，4.1/4.2 变化合并在这一个同步提交中。
 镜像：`origin/zcode-main` 已从 `a4b44451` 快进到 `82a618d43`，与 `upstream/main` SHA 一致（2026-12-08）。
@@ -85,3 +85,48 @@
 - 产品快照与公开 4.0.0 并非逐文件一致，机械 base 仍有噪声；冲突判定必须结合产品 shim/stub 约定，不能只看文本。
 - 跨层协议新增（Chrome 扩展、worktree inventory、反馈隐私）可能要求 services/desktop/UI 同步落地，单侧采纳会造成 typecheck 失败。
 - 上游测试夹具与产品目录布局不同（`scripts/test/` vs `scripts/`），迁移时需同步 import 路径。
+
+## 本轮实施结果（2026-12-08）
+
+本轮只尝试 CLI / `packages/shared` / `config/provider` 范围；services、desktop、UI、移动端和发布脚本保持原状。品牌归一化三方合并后，对纯附加冲突取上游，对双方都有实质内容的分歧保留产品实现并记录为延迟项，再用 root typecheck、CLI 链构建和定向测试收敛。
+
+- 范围内上游改动 458 个路径，采纳 161 个，延迟 297 个；最终提交差异 171 个文件，+15,008 / −658。
+- 已采纳（按能力）：
+  - shared：`feedback-privacy` 隐私脱敏模块（含契约/示例/日志脱敏）、protocol v4 delta/rows/submission/telemetry/transport 字段、subagent 状态迁移与 runtime config、project access token、media preview、atomic file lock、usage stats、web-remote-relay 通知字段。
+  - adapters：模型请求头/失败分类/Google replay 相关类型基础、skills 目录诊断与错误分类、session-store 行编解码/迁移、git snapshot 加固、coding-plan API key 改为直接换取项目令牌、chokidar patch 依赖声明（未装补丁）。
+  - core：附件/媒体辅助函数、task-output 投影、browser-client 选择、rewind/消息历史、permission input recheck、background stall、subagent profile、read-pdf 页数、session history hydration 等可独立编译的改动。
+  - bootstrap：protocol v4 command inbox/input-intent/persistent facts、permanent deletion、browser control broker、subagent runtime config、official command endpoint 会话头。
+  - CLI 打包：SEA 官方插件资产（浏览器/文档插件）清单与校验。
+  - 文档：4.2.0 设计文档中与已采纳协议/运行时相关的部分。
+- 延迟（未采纳，保持产品实现）：
+  - core 98、bootstrap 84、adapters 37、dynamic-workflow 12、contracts 4、protocol shim 8、browser-use 5、node-repl-host 5、CLI 4 个上游改动路径。
+  - 主要能力：Google/Gemini 协议与 Google provider replay、重复循环守卫、子智能体 parked/默认 Flash 模型、worktree 生命周期与 inventory、plugin discovery UI、反馈隐私的 UI/services 接线、world.run 授权、内置 Provider（GLM-5.4/Gemini 4/MiniMax-M4/TokenHub）配置与回归夹具、部分 CLI 文档。
+  - 原因：这些改动要求同时修改被产品 stub/本地 run 边界覆盖的 core/bootstrap/desktop/UI 文件，单侧合入会产生半套语义；本轮优先保证分支可编译、可测试。
+- 保留差异：localrun 端点/账号/官方 MCP 鉴权 stub、`kayingcode-*` 实现 + `zcode-*` shim、根 `docs/` 仅部署文档、已退役 CUA、Host/Relay/移动端所有权不变。`UPSTREAM_BASE.json` 未更新。
+
+### 验证矩阵（2026-12-08，macOS arm64）
+
+| 范围 | 命令 | 结果 |
+| --- | --- | --- |
+| root typecheck | `pnpm run typecheck` | 通过（0 errors） |
+| CLI 链构建 | contracts → shared-types → core → adapters → bootstrap `build` | 通过 |
+| CLI 包 typecheck | `@zcode/cli`、`@zcode/node-repl-host`、`@zcode/browser-use-plugin` | 通过 |
+| shared 测试 | `pnpm --filter @zcode/shared test` | 194/194 |
+| contracts 测试 | `pnpm --filter @zcode/contracts test` | 3/3 |
+| core 测试 | `pnpm --filter @zcode/core test` | 547/547 |
+| adapters 测试 | `vitest run tests` | 384/384 |
+| bootstrap 测试 | `vitest run tests` | 279/279 |
+| node-repl-host 测试 | `pnpm --filter @zcode/node-repl-host test` | 6/6 |
+| CLI 测试 | `pnpm --filter @zcode/cli test` | 22/22 |
+| lint | `pnpm run lint` | 0 errors / 133 warnings（与 4.0.0 基线一致） |
+| 目录/插件/包映射 | `pnpm run source:check` | 通过 |
+
+说明：`@zcode/browser-use-plugin` 与 `@zcode/dynamic-workflow` 的 vitest 无法启动，原因是仓库根 `vitest.config.ts` 仍引用已退役的 `packages/zcode-cua/vitest.config.ts`（`origin/main` 已存在，非本轮引入）；两包 typecheck 通过，未运行其测试。
+
+### 后续波次
+
+1. 按模块继续处理 297 个延迟路径：优先 Google/Gemini provider、Provider 配置、repetition guard、subagent parked/Flash、world.run 授权。
+2. 跨层能力按 services → desktop → UI 顺序成组采纳：worktree inventory、feedback privacy 接线、Chrome 扩展后端与设置入口、GitPane/附件预览/新语言。
+3. 每轮保持 root typecheck、CLI 链、相关测试通过；不整树取上游、不把产品提交合入镜像。
+4. 全部目标差异验收后再更新 `UPSTREAM_BASE.json` 到 4.2.0；当前设置页仍显示 4.0.0。
+

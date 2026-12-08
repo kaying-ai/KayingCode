@@ -181,7 +181,7 @@ CREATE TABLE session (
         time_compacting integer,
         time_archived integer
       , task_type text not null default 'interactive', title_source text not null default 'first_input'
-        check(title_source in ('default', 'first_input', 'generated', 'custom')), title_message_id text, time_title_updated integer, trace_id text, time_deleted integer, last_outcome text);
+        check(title_source in ('default', 'first_input', 'generated', 'custom')), title_message_id text, time_title_updated integer, trace_id text, time_deleted integer, last_outcome text, owner_project_path text);
 
 CREATE TABLE session_entry (
         id text primary key,
@@ -205,6 +205,23 @@ CREATE TABLE session_input (
         status_reason text,
         time_created integer not null,
         time_updated integer not null
+      );
+
+CREATE TABLE session_purge (
+        session_id text primary key,
+        root_id text not null,
+        operation_id text not null,
+        retained_artifacts text not null,
+        workspace_path text not null,
+        workspace_identity text,
+        state text not null check(state in ('deleting', 'deleted'))
+      , owner_project_path text);
+
+CREATE TABLE session_runtime_presence (
+        session_id text not null,
+        owner_id text not null,
+        process_id integer not null,
+        primary key(session_id, owner_id)
       );
 
 CREATE TABLE "session_target" (

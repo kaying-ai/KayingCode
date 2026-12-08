@@ -410,7 +410,7 @@ export * from "./marketingTouch.js";
 export * from "./rewardsEmbedded.js";
 export * from "./rewardsBridge.js";
 export * from "./session-debug.js";
-export { redactFeedbackText } from "./feedbackPrivacy.js";
+export { redactFeedbackText } from "./feedback-privacy/index.js";
 export * from "./game-development-plugin-listing.js";
 export * from "./game-plugin-installers.js";
 export * from "./game-plugin-installers.generated.js";

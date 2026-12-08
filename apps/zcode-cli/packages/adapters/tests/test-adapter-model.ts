@@ -16,6 +16,7 @@ import type { ZhipuAccountMode } from "@zcode/provider";
 
 type TestModelTextRequest = ModelTextRequest & {
   modelRequestSessionFeatures?: ModelInvocationContext["modelRequestSessionFeatures"];
+  anomalyGuardMarkers?: ModelInvocationContext["anomalyGuardMarkers"];
   properties?: ModelProperties;
   accountMode?: ZhipuAccountMode;
 };
@@ -81,6 +82,7 @@ function invocationContext(request: TestModelTextRequest): ModelInvocationContex
     modelRetryBudget: request.modelRetryBudget,
     modelRequestSessionType: request.modelRequestSessionType,
     modelRequestSessionFeatures: request.modelRequestSessionFeatures,
+    anomalyGuardMarkers: request.anomalyGuardMarkers,
     preserveProviderStreamBoundaries: request.preserveProviderStreamBoundaries,
     refreshRuntimeHeadersBeforeAttempt: request.refreshRuntimeHeadersBeforeAttempt,
     statusSink: request.statusSink,
