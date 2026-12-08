@@ -141,7 +141,7 @@ git log --oneline "$upstream_base"..upstream/main
 git diff --stat "$upstream_base" upstream/main
 ```
 
-按模块更新 spec、适配实现和测试，记录采纳项、保留的差异和未完成项，验证后向产品 `main` 提交 PR。目标差异全部审阅并验收后，再更新 `UPSTREAM_BASE.json`。KayingCode 自身版本独立管理。
+按模块更新 spec、适配实现和测试，记录采纳项、保留的差异和未完成项，验证后向产品 `main` 提交 PR。采纳时坚持非游戏类扩展以上游为准、通用 Agent 机制与 UI/UX 优先复用上游、减少重复建设并以低侵入方式扩展上游缺失能力的原则。目标差异全部审阅并验收后，再更新 `UPSTREAM_BASE.json`。KayingCode 自身版本独立管理。
 
 ## 初始化
 

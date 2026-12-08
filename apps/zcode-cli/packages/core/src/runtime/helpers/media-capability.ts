@@ -1,9 +1,13 @@
 import {
+  canReadPdfPageLimitReference,
+  createPdfPageLimitReferenceText,
   createUnsupportedModelInputMediaText,
   getUnsupportedModelInputMediaKind,
+  isPdfOverWholeInputPageLimit,
   isProviderVisibleModelInputMediaBlock,
   isProviderVisiblePdfModelInputBlock,
   isProviderVisibleVideoModelInputBlock,
+  modelReadsPdfPages,
   traceContextToLogContext,
 } from "../deps.js";
 import type {
@@ -19,20 +23,47 @@ export interface MediaCapabilityProjection {
   omittedImageCount: number;
   omittedMediaCount: number;
   omittedPdfCount: number;
+  /** 因页数超过整份输入上限而换成引用文字的 PDF 块数，已计入 omittedPdfCount。 */
+  omittedPdfPageLimitCount: number;
   omittedVideoCount: number;
   retainedMediaCount: number;
+}
+
+/** 本请求中媒体块被换成说明文字的原因。 */
+type MediaOmission =
+  | { kind: "unsupported"; text: string }
+  | { kind: "pdf_page_limit"; text: string };
+
+/**
+ * 这个 PDF 块在本次请求里会被换成引用文字。路径写在文字里，所以路径投影不再为它追加路径行。
+ */
+export function isPdfPageLimitReference(
+  block: ModelMessageContentBlock,
+  inputFormat: ModelInputFormat,
+): block is Extract<ModelMessageContentBlock, { type: "file" }> {
+  return (
+    isPdfOverWholeInputPageLimit(block) &&
+    modelReadsPdfPages(inputFormat) &&
+    canReadPdfPageLimitReference(block)
+  );
 }
 
 export function projectMessagesForInputFormat(
   messages: ModelInputMessage[],
   inputFormat: ModelInputFormat,
 ): MediaCapabilityProjection {
-  if (inputFormat.supportsImage && inputFormat.supportsPdf && inputFormat.supportsVideo) {
+  if (
+    inputFormat.supportsImage &&
+    inputFormat.supportsPdf &&
+    inputFormat.supportsVideo &&
+    !messages.some(hasPdfOverPageLimit)
+  ) {
     return {
       messages,
       omittedImageCount: 0,
       omittedMediaCount: 0,
       omittedPdfCount: 0,
+      omittedPdfPageLimitCount: 0,
       omittedVideoCount: 0,
       retainedMediaCount: countProviderVisibleMedia(messages),
     };
@@ -41,6 +72,7 @@ export function projectMessagesForInputFormat(
   let omittedOtherMediaCount = 0;
   let omittedImageCount = 0;
   let omittedPdfCount = 0;
+  let omittedPdfPageLimitCount = 0;
   let omittedVideoCount = 0;
   let retainedMediaCount = 0;
   let changed = false;
@@ -52,8 +84,8 @@ export function projectMessagesForInputFormat(
 
     let messageChanged = false;
     const content = message.content.map((block) => {
-      const replacement = unsupportedMediaReplacement(block, inputFormat);
-      if (!replacement) {
+      const omission = mediaOmission(block, inputFormat);
+      if (!omission) {
         if (isProviderVisibleModelInputMediaBlock(block)) retainedMediaCount++;
         return cloneContentBlock(block);
       }
@@ -61,10 +93,12 @@ export function projectMessagesForInputFormat(
       messageChanged = true;
       changed = true;
       if (block.type === "image") omittedImageCount++;
-      else if (isProviderVisiblePdfModelInputBlock(block)) omittedPdfCount++;
-      else if (isProviderVisibleVideoModelInputBlock(block)) omittedVideoCount++;
+      else if (isProviderVisiblePdfModelInputBlock(block)) {
+        omittedPdfCount++;
+        if (omission.kind === "pdf_page_limit") omittedPdfPageLimitCount++;
+      } else if (isProviderVisibleVideoModelInputBlock(block)) omittedVideoCount++;
       else omittedOtherMediaCount++;
-      return replacement;
+      return { type: "text" as const, text: omission.text };
     });
 
     if (!messageChanged) {
@@ -86,6 +120,7 @@ export function projectMessagesForInputFormat(
     omittedImageCount,
     omittedMediaCount,
     omittedPdfCount,
+    omittedPdfPageLimitCount,
     omittedVideoCount,
     retainedMediaCount,
   };
@@ -106,20 +141,32 @@ export function logMediaCapabilityProjection(
     omittedImageCount: projection.omittedImageCount,
     omittedMediaCount: projection.omittedMediaCount,
     omittedPdfCount: projection.omittedPdfCount,
+    omittedPdfPageLimitCount: projection.omittedPdfPageLimitCount,
     omittedVideoCount: projection.omittedVideoCount,
     retainedMediaCount: projection.retainedMediaCount,
     status: "completed",
   });
 }
 
-function unsupportedMediaReplacement(
+function mediaOmission(
   block: ModelMessageContentBlock,
   inputFormat: ModelInputFormat,
-): ModelMessageContentBlock | undefined {
+): MediaOmission | undefined {
   const unsupportedKind = getUnsupportedModelInputMediaKind(block, inputFormat);
-  return unsupportedKind
-    ? { type: "text", text: createUnsupportedModelInputMediaText(block, unsupportedKind) }
-    : undefined;
+  if (unsupportedKind) {
+    return {
+      kind: "unsupported",
+      text: createUnsupportedModelInputMediaText(block, unsupportedKind),
+    };
+  }
+  if (isPdfPageLimitReference(block, inputFormat)) {
+    return { kind: "pdf_page_limit", text: createPdfPageLimitReferenceText(block) };
+  }
+  return undefined;
+}
+
+function hasPdfOverPageLimit(message: ModelInputMessage): boolean {
+  return Array.isArray(message.content) && message.content.some(isPdfOverWholeInputPageLimit);
 }
 
 function countProviderVisibleMedia(messages: ModelInputMessage[]): number {

@@ -35,9 +35,18 @@ import type {
   FileSystemErrorCode,
 } from "@zcode/contracts";
 import type { ConversationSnapshot } from "@zcode/shared/kayingcode-protocol-v4";
-import { SessionEventType, isFileSystemPortError } from "@zcode/contracts";
+import {
+  SessionEventType,
+  isFileSystemPortError,
+  slimRetainedModelRequest,
+} from "@zcode/contracts";
 import type { KayingCodeWorkspaceRef } from "@zcode/shared";
-import { extractMarkdownArtifactImageRefs } from "@zcode/shared";
+import {
+  extractMarkdownArtifactImageRefs,
+  isOfficePreviewPayload,
+  isTextLikePreviewPayload,
+  resolveAttachmentSidePanePreviewKind,
+} from "@zcode/shared";
 import type {
   CommandAck,
   AttachmentRef,
@@ -245,6 +254,18 @@ export interface V4GatewayHost {
   emitWireFrame(frame: RoutedTopicWireFrame): void;
   /** 当前进程 live ingest 的无正文事实；不缓存、不进入 topic replay。 */
   emitConversationTelemetryFact?(fact: ConversationTelemetryFact): void;
+  /** 接纳归属在原版 started 后独立通知，不扩展旧 strict fact。 */
+  emitTurnAdmissionTelemetry?(
+    fact: import("@zcode/shared/kayingcode-protocol-v4").TurnAdmissionTelemetry,
+  ): void;
+  /** 失败轮归因；独立通知，必须先于同源 turn.terminal 发送，不扩展旧 strict fact。 */
+  emitTurnFailureTelemetry?(
+    fact: import("@zcode/shared/kayingcode-protocol-v4").TurnFailureTelemetry,
+  ): void;
+  /** 当前进程 live 的模型请求指标；独立通知，不进 telemetry fact union。 */
+  emitModelRequestMetrics?(
+    fact: import("@zcode/shared/kayingcode-protocol-v4").ModelRequestMetricsFact,
+  ): void;
   emitLocalTtftFacts?(facts: import("@zcode/shared").LocalTtftFacts): void;
   /** 成功 UI 工具结果的窗口副作用；与 conversation 订阅、历史 hydration 无关。 */
   emitPluginUiToolResult?(result: PluginUiToolResultNotification): void;
@@ -874,6 +895,14 @@ export class ConversationV4Gateway {
     if (this.telemetryEventIds.size > MAX_TELEMETRY_EVENT_IDS) {
       const oldest = this.telemetryEventIds.values().next().value;
       if (typeof oldest === "string") this.telemetryEventIds.delete(oldest);
+    }
+    try {
+      // 必须在 normalize 之前：normalize 处理 TurnError 时会清掉轮次映射。先于 turn.terminal 发送，
+      // App 收到终态时才已记下归因。单独 try：归因失败不能影响终态事实与 message_completion。
+      const failure = this.telemetryNormalizer.normalizeTurnFailure(sessionId, event);
+      if (failure) this.host.emitTurnFailureTelemetry?.(failure);
+    } catch (error) {
+      this.host.onError?.("v4.telemetry.turnFailure", error);
     }
     try {
       const config =
@@ -2377,9 +2406,8 @@ export class ConversationV4Gateway {
     target?: { rowId: number; entityId: string },
     attachmentIndex?: number,
   ): { attachment: AttachmentRef; messageId?: string; attachmentIndex?: number } | null {
-    const isPreviewable = (attachment: AttachmentRef) => {
+    const isPreviewableMaterial = (attachment: AttachmentRef) => {
       const mime = attachment.mime.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-      // 根因：原预览仅放行图片、视频和 PDF，文本附件即使归属当前行也被拒绝。
       // 文本只开放既有材料标记，后续仍须通过权威行、附件索引和 ref 的归属校验。
       return (
         mime.startsWith("image/") ||
@@ -2389,6 +2417,13 @@ export class ConversationV4Gateway {
           (attachment.sourceKind === "topic-history" || attachment.sourceKind === "clipboard-text"))
       );
     };
+    // 根因：原预览不放行用户上传的 md、json、py、docx、xlsx、pptx 等附件，即使归属当前行
+    // 也被拒，右侧附件预览 tab 只能显示不可用。可预览范围与 App 入口共用
+    // resolveAttachmentSidePanePreviewKind（文本、PDF、视频、Office/PPTX）；只在带 row 身份和
+    // 附件序号的精确授权分支放开，旧的 ref-only 分支保持原范围，不扩大按 ref 猜测读取的面。
+    const isPreviewableInRow = (attachment: AttachmentRef) =>
+      isPreviewableMaterial(attachment) ||
+      resolveAttachmentSidePanePreviewKind(attachment.fileName, attachment.mime) !== null;
     const matchesRef = (attachment: AttachmentRef) =>
       attachment.ref === ref || attachment.previewRef === ref;
     if (target && attachmentIndex !== undefined) {
@@ -2399,7 +2434,7 @@ export class ConversationV4Gateway {
         );
       if (row?.kind !== "userInput") return null;
       const attachment = row.attachments?.[attachmentIndex];
-      if (!attachment || !isPreviewable(attachment) || !matchesRef(attachment)) {
+      if (!attachment || !isPreviewableInRow(attachment) || !matchesRef(attachment)) {
         return null;
       }
       // 热态 renderer 可能还持有 original ref，而 hydrate 后的权威 row 已补
@@ -2417,7 +2452,7 @@ export class ConversationV4Gateway {
     for (const row of publisher.getSnapshot().rows.window) {
       if (row.kind === "userInput") {
         for (const attachment of row.attachments ?? []) {
-          if (!isPreviewable(attachment)) continue;
+          if (!isPreviewableMaterial(attachment)) continue;
           if ((attachment.previewRef ?? attachment.ref) === ref) return { attachment };
         }
       }
@@ -2493,10 +2528,10 @@ export class ConversationV4Gateway {
           !resultMime.startsWith("image/") &&
           !resultMime.startsWith("video/") &&
           resultMime !== "application/pdf" &&
-          !(
-            resultMime === "text/plain" &&
-            mime.split(";", 1)[0]?.trim().toLowerCase() === "text/plain"
-          )
+          // 文本类与 Office 附件（含历史 text/plain 材料）已在 row 授权时按文件名和 mime 放行；
+          // 这里只要求读回的类型仍属同一类，防止换成别的内容。
+          !isTextLikePreviewPayload(resultMime, mime) &&
+          !isOfficePreviewPayload(resultMime, mime)
         ) {
           throw new KayingCodeAttachmentFaultError(
             KAYINGCODE_ATTACHMENT_FAULT_CODES.previewNotMedia,
@@ -2811,6 +2846,11 @@ export class ConversationV4Gateway {
   /** Resident 回收保护：publisher queue 与 CommandInbox pinned facts 任一存在都不可关闭。 */
   hasResidencyBlockingCommands(sessionId: string): boolean {
     return this.getQueueLength(sessionId) > 0 || this.inbox.hasPinnedSessionState(sessionId);
+  }
+
+  /** The host has durably recorded a timeline-only command's completion. */
+  settleTimelineCommand(sessionId: string, commandId: string): void {
+    this.inbox.releaseLiveInput({ sessionId, commandId });
   }
 
   getQueueHead(sessionId: string): {

@@ -13,8 +13,10 @@ export const READ_PDF_PAGES_DESCRIPTION =
   'Page range for PDF files (e.g., "1-5", "3", "10-20"). Only applicable to PDF files. Maximum 20 pages per request.';
 
 export const ReadErrorCode = {
+  BINARY_FILE: 4,
   PDF_INVALID_PAGES: 7,
   PDF_PAGE_RANGE_TOO_LARGE: 8,
+  DEVICE_FILE: 9,
   PDF_PAGES_IMAGES_UNSUPPORTED: 10,
   PDF_CONFIGURATION_ERROR: 11,
   PDF_INVALID: 12,
@@ -115,7 +117,7 @@ export function getReadPdfPagesValidationFailure(
   if (!range) {
     return {
       errorCode: ReadErrorCode.PDF_INVALID_PAGES,
-      message: `Invalid pages parameter: "${pages}". Use formats like "1-5", "3", or "10-20". Pages are 1-indexed.`,
+      message: formatInvalidReadPdfPagesMessage(pages),
     };
   }
   if (readPdfPageCount(range) > READ_PDF_MAX_PAGES_PER_REQUEST) {

@@ -5974,6 +5974,8 @@ const enUS: Record<string, string> = {
   "feedback.submit.submitting": "Submitting",
   "feedback.submit.submit": "Submit feedback",
   "feedback.submit.screenshotLimit": "You can add up to {count} screenshots",
+  "feedback.submit.screenshotReadFailed":
+    "Couldn't read screenshot {filename}. Please add it again.",
   "feedback.featureRequest.title": "Request a feature",
   "feedback.featureRequest.descriptionLabel": "Request description",
   "feedback.featureRequest.descriptionPlaceholder":

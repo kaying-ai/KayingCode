@@ -5722,6 +5722,7 @@ const zhCN: Record<string, string> = {
   "feedback.submit.submitting": "提交中",
   "feedback.submit.submit": "提交反馈",
   "feedback.submit.screenshotLimit": "最多添加 {count} 张截图",
+  "feedback.submit.screenshotReadFailed": "无法读取截图 {filename}，请重新添加。",
   "feedback.featureRequest.title": "给产品提需求",
   "feedback.featureRequest.descriptionLabel": "需求描述",
   "feedback.featureRequest.descriptionPlaceholder":

@@ -18,7 +18,14 @@ export const NODE_REPL_DEFAULT_TIMEOUT_MS = 60_000;
 // 据此识别，否则宿主无法区分自己连上的是哪一代工具面。
 // 0.7.0：删除旧 CUA bridge/Broker，只保留 Browser Use 与 JS 宿主契约。
 // 升到 0.6.2：js 结果按 turn 追加无进展提示（同码、同结果、调用量），同样需要换缓存目录生效。
-export const NODE_REPL_SERVER_VERSION = "0.7.0";
+// 升到 0.7.2：js 结果在未 bootstrap 的句柄引用错误后追加裸引用提醒，工具描述补“绑定不跨调用”事实句。
+export const NODE_REPL_SERVER_VERSION = "0.7.2";
+
+// 裸引用提醒：只在 js 结果以未声明句柄的 ReferenceError 结束时追加。
+export const BARE_REFERENCE_REMINDER =
+  "[REMINDER before your next js call] Nothing carries over between `js` calls: `agent` and any tab " +
+  "handle exist only after the bootstrap of the same call. Start the next call with the official skill's " +
+  "bootstrap, then get the handle again as that skill describes.";
 
 // node_repl 的底层能力是通用 JS；模型入口仅由 Browser Use 技能引导。
 // Computer Use 已迁到独立原生 MCP，不再通过此宿主执行。
@@ -44,4 +51,6 @@ export const JS_TOOL_DESCRIPTION =
   "user-facing description in the user's language without implementation terms. If `timeout_ms` is omitted, execution times out " +
   `after ${NODE_REPL_DEFAULT_TIMEOUT_MS} ms. If the code may take more than 30000 ms including all awaited operations, you MUST set \`timeout_ms\` to at least the estimated total runtime plus 15000 ms; split the work into multiple calls if that exceeds the 120000 ms maximum. ` +
   "Use `nodeRepl.write(value)` for text and `await nodeRepl.emitImage(imageLike)` for images. " +
-  "Bootstrap the requested official capability in every call.";
+  "Bootstrap the requested official capability in every call. " +
+  "Bindings do not carry over between `js` calls: `agent` and the tab handles exist only after the " +
+  "bootstrap of the same call, so a bare reference throws.";

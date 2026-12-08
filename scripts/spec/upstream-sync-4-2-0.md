@@ -7,10 +7,13 @@
 
 ## 目标与原则
 
-1. 按仓库既定流程逐模块审阅：先 spec、再适配实现与测试；不把产品提交合入镜像。
-2. 采纳 4.2.0 的上游机制改进，保留 KayingCode 产品边界：localrun 端点/账号/官方 MCP 鉴权 stub、`kayingcode-*` 实现 + `zcode-*` 兼容 shim 的双路径约定、Host/Relay/移动端、已退役 CUA、根 `docs/` 仅部署文档、品牌映射。
-3. 目标差异全部审阅并验收后才更新 `UPSTREAM_BASE.json`；本轮为部分采纳时保持 4.0.0，并在本文记录未采纳项。
-4. 不恢复已退役模块，不为通过编译放宽产品边界。
+1. **非游戏类扩展以上游为准**：非游戏专属的 KayingCode 扩展一律以上游 ZCode 4.2.0 规范与实现为标准进行适配，产品中与上游重复的旧实现直接收敛或删除。
+2. **聚焦游戏 Agent 一体化，复用上游通用能力**：重心放在游戏开发一体化（多引擎、游戏插件/Skills/MCP、运行预览与验证）；通用 Agent 能力、机制、交互与 UI/UX 尽可能直接接收和重用 ZCode 4.2.0。
+3. **避免重复建设，低侵入扩展**：上游已有的直接用上游的；上游缺失的能力以不破坏上游结构、少侵入的方式扩展。
+4. 按仓库既定流程逐模块（按能力组）审阅：先 spec、再适配实现与测试；不把产品提交合入镜像。
+5. 保留明确的 KayingCode 产品边界：localrun 端点/账号/官方 MCP 鉴权 stub、`kayingcode-*` 实现 + `zcode-*` 兼容 shim 的双路径约定、Host/Relay/移动端、已退役 CUA、根 `docs/` 仅部署文档、品牌映射。
+6. 目标差异全部审阅并验收后才更新 `UPSTREAM_BASE.json`；本轮为部分采纳时保持 4.0.0，并在本文记录未采纳项。
+7. 不恢复已退役模块，不为通过编译放宽产品边界。
 
 ## 差异规模
 
@@ -104,15 +107,15 @@
 
 | ID | 状态 | 待办 | 关键范围/文件 | 验收 |
 | --- | --- | --- | --- | --- |
-| W1 | [ ] | **Worktree 能力组整组采纳** | `packages/shared/src/git.ts`、`packages/services/src/managed-worktree-tasks/*`、`packages/services/src/git/managed-worktree/*`、`packages/services/src/node.ts`、`packages/desktop/src/host/index.ts`、`packages/desktop/src/main/index.ts`、`packages/ui/src/managed-worktrees/*`、相关 settings 分区 | 创建/fork/删除/inventory/router/activity 全链路；services/UI 测试；desktop 定向 e2e；typecheck |
+| W1 | [~] | **Worktree 能力组整组采纳** | `packages/shared/src/git.ts`、`channels.ts`、`packages/services/src/managed-worktree-tasks/*`、`packages/services/src/git/managed-worktree/*`、`packages/services/src/node.ts`、`packages/services/src/kayingcode-agent/*`、`packages/ui/src/managed-worktrees/*` | shared/services/agent/inventory/router 已完成且 root typecheck 0 errors、`managed-worktree-agent.test.ts` 10/10 通过；剩余：更新 2 份旧 4.0 worktree 单测，以及随 U1 落地 `WorktreesSettingsSection` 与桌面 Host router 接线 |
 | U1 | [ ] | **UI 对话主链整组采纳** | `packages/ui/src/v4/SessionPane.tsx`、`AnimatedSidePanePanel.tsx`、`ConversationStatusPanel.tsx`、`ConversationTimeline.tsx`、`ConversationFileSummaryPanel.tsx`、`ConversationComposer.tsx`、`ConversationRowView.tsx`、`WorkspaceShellLayout.tsx`、`i18n/locales/*`、`SettingsPage.tsx`、`settingsNavigation.ts` | 以上游 4.2 为基线回放产品补丁（游戏/插件/TapTap/git summary）；UI typecheck + vitest；关键交互手测 |
 | D1 | [ ] | **Desktop Chrome 扩展 + 浏览器预览 + 更新接线** | `packages/desktop/src/main/browserView/chromeExtension/*`、`resources/chrome-extension/*`、`preload/index.ts`、`desktopBrowserPlatformBridge.ts`、`browser-local-preview/*`、`desktopWindowChrome*.ts`、`autoUpdater.ts`、`electron-builder.config.js` | Chrome 扩展 bridge smoke；浏览器预览/下载/截图；更新签名与回滚 smoke；desktop typecheck |
-| F1 | [ ] | **Feedback privacy 接线** | `packages/shared/src/feedback-privacy/*`、`packages/services/src/feedback/feedbackLogArchive.ts`、`packages/ui/src/feedback/*`、相关 i18n | 脱敏单测；工单正文/诊断 ZIP 上传内容检查；services/UI 测试 |
-| P1 | [ ] | **Provider 配置 + Google/Gemini 协议** | `config/provider/kayingcode-builtin.json`、`config/provider/regression/*`、`packages/shared/src/model-selection.ts`、`providers.ts`、`apps/zcode-cli/packages/adapters/src/model/*` | provider 配置/回归测试；model request well-formed、Google replay/signature、token clock skew 测试；保留 localrun provider 过滤 |
-| S1 | [ ] | **子代理生命周期 + repetition guard** | `core/src/subagent/runner.ts`、`core/src/runtime-task/*`、`core/src/runtime/methods/*`、`bootstrap/.../product-projection.ts`、`v4-bridge.ts`、`create-app.ts`、`subagent-*`、repetition-loop/turn-repetition-guard | core/adapters/bootstrap 测试；subagent parked/Flash、重复循环、冷恢复/停止收尾用例 |
-| A2 | [ ] | **账号/官方鉴权机制恢复** | `adapters/src/mcp/official-auth.ts`、`adapters/src/auth/coding-plan-api-key.ts`、`bootstrap/src/auth-login.ts`、`bootstrap/src/app/standalone-account-provider-runtime.ts` | 上游账号/OAuth/项目令牌测试；localrun 空端点 fail-closed 冒烟；不恢复真实端点默认值 |
-| N1 | [ ] | **node-repl 通用契约（保留 CUA 退役）** | `node-repl-host/src/result.ts`、`tool-contract.ts`、`core/src/runtime/helpers/media-capability.ts` | node-repl/browser-use 测试；确认 CUA Helper/Broker 不恢复 |
-| I1 | [ ] | **基础设施收口** | 根 `package.json`（chokidar patch、test:worktree-lifecycle）、`pnpm-lock.yaml`、`third-party/inventory.json`（重新生成）、`architecture-policy.yaml`（补新模块条目）、根 `vitest.config.ts`（移除已退役 `packages/zcode-cua` 引用） | `pnpm install`、notices/check、architecture check、source:check |
+| F1 | [x] | **Feedback privacy 接线** | `packages/shared/src/feedback-privacy/*`、`packages/shared/src/agent-crash-diagnostic/*`、`packages/services/src/feedback/feedbackLogArchive.ts`、`packages/ui/src/feedback/*`、相关 i18n | 已完成：补齐 shared 导出与 `agent-crash-diagnostic`、同步 `feedbackLogArchive` 脱敏/尾截断/配置投影与 UI feedback 接线；typecheck + shared/services/ui 测试通过 |
+| P1 | [x] | **Provider 配置 + Google/Gemini 协议** | `config/provider/kayingcode-builtin.json`、`config/provider/regression/*`、`packages/shared/src/model-selection.ts`、`providers.ts`、`apps/zcode-cli/packages/adapters/src/model/*` | 已完成：同步 4.2.0 内置 provider 配置与 `@ai-sdk/google`、Google Interactions/Generative AI 协议、签名回放、孤立代理项清洗与重试抖动；adapters 新增测试 51/51 通过 |
+| S1 | [x] | **子代理生命周期 + repetition guard** | `core/src/subagent/runner.ts`、`core/src/runtime-task/*`、`core/src/runtime/methods/*`、`bootstrap/.../product-projection.ts`、`v4-bridge.ts`、`subagent-session-query.ts`、`subagent-observation.ts`、repetition-loop/turn-repetition-guard | 已完成：同步 core/bootstrap 子代理 parked/默认 Flash 模型、重复循环守卫与协议投影；contracts → core → adapters → bootstrap 构建通过，core 新增测试 60/60 通过 |
+| A2 | [x] | **账号/官方鉴权机制恢复** | `adapters/src/mcp/official-auth.ts`、`adapters/src/auth/coding-plan-api-key.ts`、`bootstrap/src/auth-login.ts`、`bootstrap/src/app/standalone-account-provider-runtime.ts` | 已完成：核对 localrun 空端点 fail-closed 与官方 MCP stub 边界，同步 PAT 时钟偏移修复并验证 `project-token-clock-skew.test.ts` 6/6 通过 |
+| N1 | [x] | **node-repl 通用契约（保留 CUA 退役）** | `node-repl-host/src/result.ts`、`tool-contract.ts`、`core/src/runtime/helpers/media-capability.ts` | 已完成：补齐裸引用提醒（0.7.2）与 PDF 页数上限投影，保留 CUA 退役边界；core/node-repl-host 构建与 root typecheck 通过 |
+| I1 | [~] | **基础设施收口** | 根 `package.json`（chokidar patch）、`pnpm-lock.yaml`（`@ai-sdk/google` + chokidar patch）、`.oxlintrc.json`（`max-lines: 800`）、根 `vitest.config.ts`（移除已退役 `packages/zcode-cua`）、`SOURCE_PACKAGES.md` | 已完成上述基础设施与 `pnpm install` / `source:check` / `lint` / `architecture:check --changed`；剩余：`third-party/inventory.json` 与 `architecture-policy.yaml` 在 D1/U1 收口后统一刷新 |
 | T1 | [ ] | **desktop 测试前置清理** | `packages/desktop/test` 中缺失 helper/夹具的既有失败（如 `conversationShareMockRoute.test.ts`） | `pnpm --filter @zcode/desktop test` collection 失败清零；再跑 desktop 单测 |
 | R1 | [ ] | **最终验收与基线** | 全部待办完成后 | 全量验收矩阵通过；更新 `UPSTREAM_BASE.json` 到 4.2.0；设置页显示 4.2.0；开 PR |
 

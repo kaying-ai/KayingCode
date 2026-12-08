@@ -10,6 +10,8 @@ import { timestampSchema } from "./core.js";
 import { conversationInputSourceSchema } from "./input-intent.js";
 import { backgroundResultOriginMetaSchema, workflowLaunchMetaSchema } from "./workflow-row-meta.js";
 import { attachmentRefSchema } from "./attachment-ref.js";
+import { modelSelectionSchema } from "../model-selection.js";
+import { submissionModeSchema } from "./submission.js";
 
 // RowBase。rowId：session 内单调、永不复用、事件日志的确定性纯函数。
 const rowBaseFields = {
@@ -121,6 +123,9 @@ export const userInputRowSchema = z.object({
   inputOrigin: z.enum(["desktop", "mobile"]).optional(),
   botGroupSource: botGroupInputSourceSchema.optional(),
   conversationQuotes: conversationQuotesSchema.optional(),
+  modelSelection: modelSelectionSchema.optional(),
+  mode: submissionModeSchema.optional(),
+  planEnabled: z.boolean().optional(),
   text: z.string(),
   // text 从此下标起是引擎附加文本（dwf ask 尾注 /
   // nudge），GUI 把它折进默认收起的披露；0 = 整条都是；缺席 = 无（老转录、非工作流会话）。
@@ -174,6 +179,9 @@ export const assistantTextRowSchema = z.object({
   kind: z.literal("assistantText"),
   // 同一模型 response 的正文与工具共享此 ID；optional 兼容旧 snapshot。
   assistantResponseId: z.string().min(1).optional(),
+  modelSelection: modelSelectionSchema.optional(),
+  mode: submissionModeSchema.optional(),
+  planEnabled: z.boolean().optional(),
   text: z.string(),
   state: z.enum(["streaming", "complete", "interrupted", "failed"]),
   model: z.string().optional(),
@@ -186,6 +194,9 @@ export const reasoningRowSchema = z.object({
   kind: z.literal("reasoning"),
   // 同一模型 response 的思考、正文与工具共享此 ID；optional 兼容旧 snapshot。
   assistantResponseId: z.string().min(1).optional(),
+  modelSelection: modelSelectionSchema.optional(),
+  mode: submissionModeSchema.optional(),
+  planEnabled: z.boolean().optional(),
   text: z.string(),
   state: z.enum(["streaming", "complete", "interrupted"]),
   durationMs: z.number().optional(),

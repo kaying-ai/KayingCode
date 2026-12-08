@@ -23,6 +23,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.js";
 import { useKayingCodeIntl } from "@/i18n/IntlProvider.js";
+import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import type { RemoveManagedWorktreeResult } from "./contract.js";
 import { logger } from "@/logger.js";
 import type {
   IManagedWorktreeService,
@@ -94,19 +96,36 @@ export function ManagedWorktreesDialog({
       return next;
     });
 
+  const inventoryService = useOptionalBaseWorkspaceServices()?.managedWorktreeInventoryService;
+  const legacyService = service as
+    | (IManagedWorktreeService & {
+        removeWorktree?(params: {
+          projectId: string;
+          path: string;
+          force?: boolean;
+        }): Promise<RemoveManagedWorktreeResult>;
+        pruneWorktrees?(params: { projectId: string; sourceRoot: string }): Promise<void>;
+      })
+    | undefined;
+
   const confirmRemove = async () => {
     const target = confirming;
-    if (!target || removing || !service) return;
+    if (!target || removing || (!legacyService?.removeWorktree && !inventoryService)) return;
     setRemoving(true);
     setRowError(target.path, null);
     try {
       // 只有没有任务使用的残留 worktree 才允许丢弃改动；Host 会再次校验。
       const force = target.dirty === true && target.tasks.length === 0;
-      const result = await service.removeWorktree({
-        projectId,
-        path: target.path,
-        ...(force ? { force: true } : {}),
-      });
+      const result: RemoveManagedWorktreeResult = legacyService?.removeWorktree
+        ? await legacyService.removeWorktree({
+            projectId,
+            path: target.path,
+            ...(force ? { force: true } : {}),
+          })
+        : await inventoryService!.removeWorktree({
+            path: target.path,
+            ...(force ? { force: true } : {}),
+          });
       if (result.ok) {
         logger.info("[managed-worktree] 已删除 worktree", { path: target.path });
         await onReload();
@@ -129,11 +148,11 @@ export function ManagedWorktreesDialog({
   };
 
   const prune = async (worktree: ManagedWorktreeEntry) => {
-    if (busy || !service) return;
+    if (busy || !legacyService?.pruneWorktrees) return;
     setPruningRoot(worktree.sourceRoot);
     setRowError(worktree.path, null);
     try {
-      await service.pruneWorktrees({ projectId, sourceRoot: worktree.sourceRoot });
+      await legacyService.pruneWorktrees({ projectId, sourceRoot: worktree.sourceRoot });
       logger.info("[managed-worktree] 已清理缺失 worktree 记录", {
         sourceRoot: worktree.sourceRoot,
       });

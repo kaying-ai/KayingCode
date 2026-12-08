@@ -382,10 +382,16 @@ import { createGitCommandProvider } from "./git/providers/gitCommandProvider.js"
 import { IVoiceInputService } from "./voice-input/contract.js";
 import { createVoiceInputService } from "./voice-input/voiceInputService.js";
 import {
-  createManagedWorktreeService,
+  createManagedWorktreeServices,
   createWorktreeRemovalGate,
+  IManagedWorktreeInventoryService,
   IManagedWorktreeService,
 } from "./managed-worktree-tasks/index.js";
+export {
+  createManagedWorktreeRouter,
+  type ManagedWorktreeRouter,
+} from "./managed-worktree-tasks/index.js";
+import { walkStorageRoot } from "./storage/adapters/fsWalker.js";
 import { HOST_WORKTREE_COMMAND } from "./kayingcode-agent/kayingcodeAgent.js";
 import { GitCommitMessageGenerator } from "./git/gitCommitMessageGenerator.js";
 import { createGitCheckpointService } from "./git/gitCheckpointService.js";
@@ -657,6 +663,12 @@ export function createLocalServices(options: {
   >;
   processLifecycleReporter?: RuntimeProcessLifecycleReporter;
   taskRuntimeReporter?: RuntimeTaskReporter;
+  /** 正在进行的受管 worktree 操作清单变化（docs/git/worktree.md §6.4）。 */
+  worktreeActivityReporter?: {
+    onDidChangeWorktreeActivities(
+      activities: readonly import("@zcode/shared").ManagedWorktreeActivity[],
+    ): void;
+  };
   /** 阻止退出的事项变化（例如正在创建的 worktree）；桌面 Host 转发给 main 汇总确认。 */
   quitBlockerReporter?: {
     onQuitBlockersChanged(blockers: Array<{ kind: string; count: number }>): void;
@@ -1346,12 +1358,7 @@ export function createLocalServices(options: {
     settingService,
     isCwdBlocked: (cwd) => worktreeRemovalGate.isRemoving(cwd),
   });
-  const isLocalProjectHost =
-    !options?.projectStorageHostId || options.projectStorageHostId === "local";
-  // 受管 worktree 的唯一执行者：worktree 事实来自 git worktree list + 受管布局，任务归属来自
-  // tasks-index worktree_root，创建记录与删除租约只在本 Host 内存中。远端 Source Server 一律拒绝。
-  const managedWorktreeService = createManagedWorktreeService({
-    isLocalHost: isLocalProjectHost,
+  const managedWorktrees = createManagedWorktreeServices({
     repository: () => taskIndexRepo.getProjectRepository(),
     git: createGitWorktreeRepo({
       commandProvider: createGitCommandProvider(),
@@ -1361,10 +1368,24 @@ export function createLocalServices(options: {
     runtime: {
       hasTerminalsUnder: async (path) =>
         (await terminalService.listTerminalIdsUnderPath({ path })).length > 0,
-      releaseSessionsUnder: async (target) => {
+      releaseSessionsUnder: async (directory) => {
         if (!kayingcodeAgentService.releaseSessionsUnderDirectory)
           throw new Error("worktree.release-unsupported");
-        return await kayingcodeAgentService.releaseSessionsUnderDirectory(target);
+        return await kayingcodeAgentService.releaseSessionsUnderDirectory({ directory });
+      },
+      measureDirectory: async (path) => {
+        let bytes = 0;
+        let lastModifiedAt: number | null = null;
+        await walkStorageRoot({
+          rootPath: path,
+          concurrency: 2,
+          onEntry: (entry) => {
+            bytes += entry.bytes;
+            if (lastModifiedAt === null || entry.mtimeMs > lastModifiedAt)
+              lastModifiedAt = entry.mtimeMs;
+          },
+        });
+        return { bytes, lastModifiedAt };
       },
     },
     agent: {
@@ -1381,10 +1402,16 @@ export function createLocalServices(options: {
         return await kayingcodeAgentService.queryCommandResult(target);
       },
     },
-    reportCreatingCount: (count) =>
+    reportActivity: (activities) => {
+      if (options?.worktreeActivityReporter) {
+        options.worktreeActivityReporter.onDidChangeWorktreeActivities(activities);
+        return;
+      }
+      const creating = activities.filter((a) => a.kind === "worktree-creating").length;
       options?.quitBlockerReporter?.onQuitBlockersChanged(
-        count > 0 ? [{ kind: "worktree-creating", count }] : [],
-      ),
+        creating > 0 ? [{ kind: "worktree-creating", count: creating }] : [],
+      );
+    },
     afterChange: publishProjectChange,
   });
   // task wrapper 由 KayingCode task service adapter 提供；核心 session 状态由 KayingCode agent server 维护。
@@ -1531,7 +1558,8 @@ export function createLocalServices(options: {
     .register(IKayingCodeTaskService, kayingcodeTaskService)
     .register(IKayingCodeAgentService, kayingcodeAgentService)
     .register(IKayingCodeSessionService, kayingcodeSessionService)
-    .register(IManagedWorktreeService, managedWorktreeService)
+    .register(IManagedWorktreeService, managedWorktrees.worktrees)
+    .register(IManagedWorktreeInventoryService, managedWorktrees.inventory)
     .register(
       IBotsService,
       createBotsService({

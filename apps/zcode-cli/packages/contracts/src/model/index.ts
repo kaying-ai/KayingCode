@@ -85,6 +85,7 @@ export interface ModelRequestAdmission {
     model: ModelRequestTarget;
     signal?: AbortSignal;
   }): Promise<ModelRequestAdmissionTicket>;
+  retryCooldownMs?(input: { model: ModelRequestTarget }): number;
 }
 
 /**

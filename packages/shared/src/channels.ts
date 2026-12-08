@@ -122,6 +122,8 @@ export const ServiceChannels = {
   Project: "project",
   /** 受管 worktree 任务管理（列表、删除、起点、fork 到新 worktree），仅本地桌面 Host。 */
   ManagedWorktrees: "managed-worktrees",
+  /** 受管 worktree 设备级清点与删除服务。 */
+  ManagedWorktreeInventory: "managed-worktree-inventory",
   TaskGroups: "task-groups",
   RemoteProjects: "remote-projects",
   WindowProject: "window-project",

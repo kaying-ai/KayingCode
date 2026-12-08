@@ -1,6 +1,16 @@
 import { KAYINGCODE_MCP_BROWSER_SCREENSHOT_CONTENT_INDICES_META_KEY } from "@zcode/contracts/mcp";
 import type { NodeReplRunResult } from "@zcode/core/repl";
+import { BARE_REFERENCE_REMINDER } from "./tool-contract.js";
 import type { CallToolResult } from "@modelcontextprotocol/server";
+
+const BARE_HANDLE_NAMES = new Set(["agent", "tab", "browser", "app"]);
+
+/** V8 对未声明标识符抛 `ReferenceError`，消息为 `<标识符> is not defined`；文法变化时只是提醒失效。 */
+function isBareHandleReference(error: { name: string; message: string }): boolean {
+  if (error.name !== "ReferenceError") return false;
+  const identifier = /^(.*) is not defined$/.exec(error.message)?.[1]?.trim();
+  return identifier !== undefined && BARE_HANDLE_NAMES.has(identifier);
+}
 
 type EmbeddedContentBlock = CallToolResult["content"][number];
 
@@ -80,6 +90,7 @@ export function toMcpRunResult(run: NodeReplRunResult): CallToolResult {
     // 模型结果文本的分析链路无法区分成功与失败。继续只返回结构化 error.message，
     // 不混入错误类型、堆栈或失败前日志，并让通用 bridge 根据 isError 投影稳定标记。
     textParts.push(run.error.message);
+    if (isBareHandleReference(run.error)) textParts.push(BARE_REFERENCE_REMINDER);
   } else {
     if (run.logs) textParts.push(run.logs);
     if (structuredResults.length === 0 && run.result !== undefined && !embedded) {
