@@ -6,11 +6,7 @@ import {
 } from "@zcode/contracts";
 import { formatTaskNotification } from "../runtime-task/notification.js";
 
-/**
- * parked：后台子代理 parked 时的中间通知，不是这次运行的终态（07-subagent.md「子代理自己的后台工作」）。
- * 崩溃后的对账按 `<status>` 区分中间通知和终态通知。
- */
-export type LocalAgentTaskNotificationStatus = "completed" | "failed" | "killed" | "parked";
+export type LocalAgentTaskNotificationStatus = "completed" | "failed" | "killed";
 
 const UNKNOWN_ERROR = "Unknown error";
 /** 结构化 error 的上限，与 workflow 行的 error 相同。 */
@@ -43,9 +39,9 @@ export function formatLocalAgentTaskNotification(input: LocalAgentTaskNotificati
     taskId: input.agentId,
     taskType: "local_agent",
     toolUseId: input.parentToolCallId,
-    // completed 与 parked（中间通知，统计到此为止）带 <usage>；failed / killed 不带。
+    // 只有 completed 通知带 <usage>；failed / killed 不带。
     usage:
-      input.status === "completed" || input.status === "parked"
+      input.status === "completed"
         ? {
             durationMs: input.totalDurationMs,
             modelUsage: input.usage,
@@ -58,12 +54,11 @@ export function formatLocalAgentTaskNotification(input: LocalAgentTaskNotificati
 
 /**
  * 与通知文本同一份输入生成的结构化终态，随 originMeta 下发。
- * App 的“执行失败”hover 读这里的 error，不解析 summary 文本。中间通知（parked）不是终态，没有这一项。
+ * App 的“执行失败”hover 读这里的 error，不解析 summary 文本。
  */
-export function localAgentSubagentResult(input: {
-  error?: string;
-  status: Exclude<LocalAgentTaskNotificationStatus, "parked">;
-}): SubagentResultMeta {
+export function localAgentSubagentResult(
+  input: Pick<LocalAgentTaskNotificationInput, "error" | "status">,
+): SubagentResultMeta {
   return input.status === "failed"
     ? { status: "failed", error: boundStructuredError(failureReason(input.error)) }
     : { status: input.status };
@@ -87,7 +82,6 @@ function formatLocalAgentOutcome(
   input: Pick<LocalAgentTaskNotificationInput, "error" | "status" | "stoppedBy">,
 ): string {
   if (input.status === "completed") return "finished";
-  if (input.status === "parked") return "is waiting on its own background work";
   if (input.status === "failed") return `failed: ${failureReason(input.error)}`;
   // TaskStop 是模型自己停的。
   if (input.stoppedBy === "model") return "was stopped by KayingCode";

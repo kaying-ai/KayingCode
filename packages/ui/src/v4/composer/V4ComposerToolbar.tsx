@@ -418,7 +418,6 @@ function V4ComposerModelControlsImpl({
       modelsLabel: intl.formatMessage({ id: "chat.toolbar.combined.models" }),
       effortLabel: intl.formatMessage({ id: "chat.toolbar.combined.effort" }),
       effortShortcutLabel: thoughtShortcutLabel,
-      effortPlaceholderLabel: intl.formatMessage({ id: "chat.toolbar.thoughtLevel.placeholder" }),
       selectModelLabel: intl.formatMessage({ id: "chat.toolbar.combined.selectModel" }),
       levels:
         thoughtOption?.type === "select"

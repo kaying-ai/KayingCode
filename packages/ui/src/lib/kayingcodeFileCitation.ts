@@ -3,10 +3,6 @@ import {
   findAssistantDirectivePrefixStart,
   findMarkdownCodeRanges,
   findUnclosedAssistantDirectiveStart,
-  MODEL_TOLERANT_DIRECTIVE_NAMES,
-  MODEL_TOLERANT_DIRECTIVE_PREFIX_OPTIONS,
-  MODEL_TOLERANT_DIRECTIVE_SYNTAX,
-  KAYINGCODE_FILE_CITATION_DIRECTIVE_NAME,
 } from "@/lib/assistantDirectiveParser.js";
 
 type KayingCodeFileCitationPreviewKind = "docx" | "xlsx" | "pptx" | "pdf" | "video" | "audio";
@@ -59,12 +55,19 @@ const PREVIEW_EXTENSION_TO_KIND: Readonly<Record<string, KayingCodeFileCitationP
   ".webm": "video",
   ".weba": "audio",
 };
+const KAYINGCODE_FILE_CITATION_DIRECTIVE_NAME = "kayingcode-file-citation";
+const KAYINGCODE_FILE_CITATION_SINGLE_COLON_PREFIX_LENGTH = ":kayingcode".length;
+const KAYINGCODE_FILE_CITATION_SYNTAX = {
+  allowSingleColon: true,
+  allowSmartQuotes: true,
+  allowTripleColon: true,
+} as const;
 
 export function extractKayingCodeFileCitationDirectives(content: string): KayingCodeFileCitationDirective[] {
   return extractAssistantDirectives(
     content,
     KAYINGCODE_FILE_CITATION_DIRECTIVE_NAME,
-    MODEL_TOLERANT_DIRECTIVE_SYNTAX,
+    KAYINGCODE_FILE_CITATION_SYNTAX,
   ).map((directive) => ({
     start: directive.start,
     end: directive.end,
@@ -108,14 +111,18 @@ export function projectKayingCodeFileCitations(
     content,
     KAYINGCODE_FILE_CITATION_DIRECTIVE_NAME,
     protectedRanges,
-    MODEL_TOLERANT_DIRECTIVE_SYNTAX,
+    KAYINGCODE_FILE_CITATION_SYNTAX,
   );
   if (unclosedStart === null) {
     const prefixStart = findAssistantDirectivePrefixStart(
       content,
-      MODEL_TOLERANT_DIRECTIVE_NAMES,
+      ["code-comment", KAYINGCODE_FILE_CITATION_DIRECTIVE_NAME],
       protectedRanges,
-      MODEL_TOLERANT_DIRECTIVE_PREFIX_OPTIONS,
+      {
+        minimumSingleColonPrefixLength: KAYINGCODE_FILE_CITATION_SINGLE_COLON_PREFIX_LENGTH,
+        singleColonDirectiveNames: [KAYINGCODE_FILE_CITATION_DIRECTIVE_NAME],
+        tripleColonDirectiveNames: [KAYINGCODE_FILE_CITATION_DIRECTIVE_NAME],
+      },
     );
     return prefixStart === null
       ? { visibleText: content }

@@ -1,5 +1,7 @@
 import { z } from "zod";
 export const CONVERSATION_SELECTION_MAX_TEXT_LENGTH = 8_000;
+// KayingCode UI 仍按 8 条引用上限做展示；上游 4.2 已取消 schema 层硬上限。
+export const CONVERSATION_SELECTION_MAX_COUNT = 8;
 export const CONVERSATION_SELECTION_MAX_TOTAL_LENGTH = 16_000;
 export const CONVERSATION_SELECTION_MAX_COMMENT_LENGTH = 2_000;
 export const CONVERSATION_SELECTION_MAX_AGENT_LENGTH = 200;

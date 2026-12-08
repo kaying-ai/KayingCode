@@ -45,8 +45,7 @@ export function deleteConversationAnnotationWithUndo(options: {
           draftScopeKey,
         )
       ) {
-        // 注释不再限制条数，撤销恢复只会因原文总长超限失败（删除后又加了别的注释）。
-        toast(formatMessage("chat.selections.limit.total"), { variant: "warning" });
+        toast(formatMessage("chat.selections.limit.count"), { variant: "warning" });
       }
     },
   });

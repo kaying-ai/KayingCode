@@ -1,6 +1,5 @@
 export * from "./contract.js";
-export { createManagedWorktreeServices } from "./service.js";
-export { createManagedWorktreeRouter, type ManagedWorktreeRouter } from "./router.js";
+export { createManagedWorktreeService } from "./service.js";
 export type { ManagedWorktreeCommand, ManagedWorktreeServicePorts } from "./ports.js";
 export {
   createWorktreeRemovalGate,

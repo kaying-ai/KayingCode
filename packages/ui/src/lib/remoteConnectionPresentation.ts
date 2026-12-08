@@ -6,7 +6,6 @@ import type { RemoteConnectionAction } from "@/lib/remoteConnectionPresentationT
 export {
   classifyRemoteConnectionError,
   formatRemoteConnectionError,
-  formatRemoteWorkspaceActionError,
   shouldShowStandaloneRemoteErrorToast,
 } from "@/lib/remoteConnectionPresentationErrors.js";
 export type { RemoteConnectionErrorPresentation } from "@/lib/remoteConnectionPresentationErrors.js";

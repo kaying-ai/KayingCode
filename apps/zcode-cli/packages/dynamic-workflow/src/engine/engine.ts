@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 4.2.0 上游执行引擎状态机与站点表保持同文件。 */
 /**
  * 执行引擎的确定性状态机（Boundary A 的实现 + 向下驱动 Boundary B + 向上回报 sink）。
  *

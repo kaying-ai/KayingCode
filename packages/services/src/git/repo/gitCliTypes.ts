@@ -1,6 +1,4 @@
 import type {
-  GitBranchComparisonFailure,
-  GitBranchComparisonTruncation,
   GitBranchMutationResult,
   GitChangeKind,
   GitCommitGraphCommit,
@@ -54,8 +52,6 @@ export interface GitStatusSnapshot {
   stagedStats: Map<string, GitLineStat>;
   unstagedStats: Map<string, GitLineStat>;
   untrackedStats: Map<string, GitLineStat>;
-  /** 冲突文件相对 HEAD 的行数；与冲突文件预览的比较范围一致。 */
-  conflictedStats: Map<string, GitLineStat>;
 }
 
 export interface GitBranchComparisonSnapshot {
@@ -64,17 +60,6 @@ export interface GitBranchComparisonSnapshot {
   headRef: string | null;
   comparisonLabel: string | null;
   changes: GitBranchComparisonChange[];
-  truncation: GitBranchComparisonTruncation | null;
-}
-
-/** 分支对比的已知失败。service 层据 failure 构造结构化错误，不解析 message。 */
-export class GitBranchComparisonError extends Error {
-  constructor(
-    readonly failure: Extract<GitBranchComparisonFailure, { code: "no-common-history" }>,
-  ) {
-    super(`branch has no common history with upstream ${failure.trackingBranchName}`);
-    this.name = "GitBranchComparisonError";
-  }
 }
 
 export interface GitCommitGraphSnapshot {

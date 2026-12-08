@@ -80,15 +80,6 @@ export type WindowHostControllerMutation =
   | { kind: "rename"; title: string };
 
 export type ProjectSidebarView = "projects" | "grouped" | "timeline" | "unread";
-/** 一次性展示意图，不是导航命令或任务事实。 */
-export interface TaskRevealRequest {
-  target: import("@zcode/services").ProjectTaskRef;
-  view: ProjectSidebarView;
-  expectedGroupId?: string | null;
-}
-/** 定位只需要路由身份和显示归属，不订阅会话活动或标题。 */
-export type TaskRevealTarget = import("@zcode/services").ProjectTaskRef &
-  Pick<import("@zcode/services").ProjectTask, "hostId" | "projectId" | "pinned">;
 export interface SidebarFileTreeTarget {
   workspacePath: string;
   workspaceName: string;

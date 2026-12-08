@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dropdown-menu.js";
 import { FileApplicationIcon } from "@/file-menu/FileApplicationIcon.js";
 import { useKayingCodeIntl } from "@/i18n/IntlProvider.js";
-import { getEditorDisplayName } from "@/lib/openWithEditors.js";
 
 interface ApplicationItem {
   id: string;
@@ -99,11 +98,8 @@ export function FileApplicationSubmenu<T extends ApplicationItem>({
                   applicationId={application.id}
                   iconDataUrl={application.iconDataUrl}
                 />
-                <span
-                  className="min-w-0 flex-1 truncate"
-                  title={getEditorDisplayName(application, intl)}
-                >
-                  {getEditorDisplayName(application, intl)}
+                <span className="min-w-0 flex-1 truncate" title={application.name}>
+                  {application.name}
                 </span>
                 {application.isDefault && (
                   <span className="shrink-0 text-ui-sm text-foreground-subtlest">

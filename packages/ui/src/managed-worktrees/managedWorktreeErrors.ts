@@ -10,13 +10,12 @@ const ERROR_PREFIXES = ["project.worktree-", "worktree."];
 const KNOWN_CODES = new Set([
   "not-repository",
   "invalid-start-ref",
-  "unborn-head",
   "start-ref-missing-subdir",
   "bucket-exhausted",
   "worktree-dirty",
   "worktree-in-use",
   "not-managed",
-  "source-offline",
+  "local-only",
   "git-failed",
   "copy-failed",
   "unsupported-agent",
@@ -40,8 +39,6 @@ export function formatManagedWorktreeError(intl: Intl, error: unknown): string {
           : "";
   const prefix = ERROR_PREFIXES.find((item) => message.startsWith(item));
   const code = prefix ? message.slice(prefix.length) : message;
-  if (code === "git-unavailable")
-    return intl.formatMessage({ id: "git.empty.gitUnavailableDescription" });
   return KNOWN_CODES.has(code)
     ? intl.formatMessage({ id: `managedWorktrees.error.${code}` })
     : intl.formatMessage({ id: "managedWorktrees.error.generic" });

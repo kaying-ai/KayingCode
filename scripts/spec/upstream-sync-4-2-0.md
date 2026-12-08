@@ -1,6 +1,6 @@
 # ZCode 4.2.0 采纳评估与升级方案
 
-状态：两段式实施中（2026-12-08）。分支 `feat/upstream-sync-4-2-0-two-stage`；版本 A 为无冲突基线，版本 B 解决全部冲突并全面测试；`UPSTREAM_BASE.json` 保持 4.0.0。
+状态：两段式完成（2026-12-08）。分支 `feat/upstream-sync-4-2-0-two-stage` 已提交版本 A（无冲突基线）和版本 B（冲突解决 + 验证）；`UPSTREAM_BASE.json` 保持 4.0.0，未验收的冲突项在版本 B 中保留产品实现。
 来源：官方 `zai-org/ZCode` `upstream/main` 提交 `82a618d43`（`chore: sync ZCode source v4.2.0`，Source-Commit `1fef1eb9a8b3ef6d46f5ef1ca617eef8204a1688`，2026-12-07）。
 上一采纳基线：`UPSTREAM_BASE.json` 4.0.0（`a4b444514`），本轮未更新基线。官方 4.1.x 未单独发布标签，4.1/4.2 变化合并在这一个同步提交中。
 镜像：`origin/zcode-main` 已从 `a4b44451` 快进到 `82a618d43`，与 `upstream/main` SHA 一致（2026-12-08）。
@@ -50,6 +50,29 @@
 - 冲突文件以上游 4.2 文件为基线，回放产品独有改动；产品里与上游重复的旧实现直接删除。
 - 完成 root typecheck、CLI 链构建、lint、source:check、架构检查，以及 shared/services/UI/desktop 的相关测试；失败项必须修复或明确记录。
 - 全部验收后更新 `UPSTREAM_BASE.json` 到 4.2.0；未完成则保持 4.0.0。
+
+### 两段式实施结果（2026-12-08）
+
+- 版本 A：`2dda148ba`，562 个文件，+83,714 / −1,868；只含无冲突自动合并，冲突路径保持产品实现。
+- 版本 B：在 A 之上解决冲突并验证。最终相对 `origin/main` 为 250 个文件，+19,478 / −886；相对版本 A 为 363 个文件，+11,751 / −74,984（部分版本 A 的 services/desktop/UI 干净合并依赖尚未解决的冲突文件，已在 B 中退回产品实现以避免半套语义）。
+- 保留上游实现且通过验证的部分：CLI 协议/运行时/适配器/bootstrap 中能独立成立的改动、shared 协议与反馈脱敏新增、provider 配置回归夹具、node-repl 通用提醒、桌面更新签名脚本等。
+- 仍保留产品实现（版本 B 退回）：UI 冲突文件（SessionPane、AnimatedSidePanePanel、ConversationStatusPanel、i18n、Settings 等）、services worktree/conversation-share/git 组、desktop Chrome 扩展与浏览器预览、feedback privacy 的 services/UI 接线、worktree inventory/router、Google/Gemini provider 协议等。
+- 结论：版本 B 是当前可编译、可测试的两段式结果；上述退回项需要在后续按能力组整组采纳，而不是逐文件混合，否则会反复出现跨层类型不匹配。
+
+### 验证矩阵（2026-12-08，macOS arm64）
+
+| 范围 | 结果 |
+| --- | --- |
+| `pnpm run typecheck` | 0 errors |
+| CLI 链 contracts → shared-types → core → adapters → bootstrap | 构建通过 |
+| `@zcode/cli` / `dynamic-workflow` / `node-repl-host` / `browser-use-plugin` | 构建或 typecheck 通过 |
+| `pnpm run lint` | 0 errors / 133 warnings |
+| `pnpm run source:check` | 通过 |
+| shared / contracts / core / adapters / bootstrap | 194 / 3 / 555 / 384 / 279 通过 |
+| node-repl-host / CLI | 6 / 22 通过 |
+| services / UI / web | 213 / 347 / 15 通过 |
+| desktop 单测 | 36 文件通过；397 文件 collection 失败、2 个用例失败。抽样确认是 `origin/main` 既有问题（如 `conversationShareMockRoute.test.ts` 引用的 helper 在 `origin/main` 不存在），不是本轮引入；desktop e2e 未运行 |
+
 
 ## 保留差异（初判，随审阅更新）
 

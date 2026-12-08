@@ -1,4 +1,3 @@
-import { performFileMutation } from "../executor/timeout.js";
 import type { ToolEntry, ToolHandler } from "../types.js";
 import {
   ApplyPatchErrorCode,
@@ -80,104 +79,32 @@ export const applyPatchHandler: ToolHandler = async (input, context) => {
 
   for (const change of changes) {
     if (change.type === "delete") {
-      await performFileMutation(
-        context,
-        {
-          path: change.filePath,
-          beforeContent: change.oldContent,
-          beforeEncoding: change.encoding,
-          beforeLineEndings: change.lineEndings,
-          afterContent: null,
-          existedBefore: true,
-          structuredPatch: toOutputFileChange(change).structuredPatch,
-        },
-        () =>
-          fileSystemPort.removeFile(
-            { path: change.filePath, trace },
-            { signal: context.abortSignal },
-          ),
+      await fileSystemPort.removeFile(
+        { path: change.filePath, trace },
+        { signal: context.abortSignal },
       );
       continue;
     }
 
     const targetPath = change.movePath ?? change.filePath;
-    let targetBefore = change.type === "add" ? null : change.oldContent;
-    let targetRevision = change.revision;
-    let targetEncoding = change.encoding;
-    let targetLineEndings = change.lineEndings;
-    if (change.type === "move") {
-      // 目标可能已存在；必须保存真实旧内容，避免撤销把原有目标误删。
-      targetBefore = null;
-      targetRevision = undefined;
-      targetEncoding = undefined;
-      targetLineEndings = undefined;
-      try {
-        const target = await fileSystemPort.readTextFile(
-          { path: targetPath, trace },
-          { signal: context.abortSignal },
-        );
-        targetBefore = target.content;
-        targetRevision = target.revision;
-        targetEncoding = target.encoding;
-        targetLineEndings = target.lineEndings;
-      } catch (error) {
-        if (!isFileSystemPortError(error) || error.code !== "not_found") throw error;
-      }
-    }
-    await performFileMutation(
-      context,
+    await fileSystemPort.writeTextFile(
       {
         path: targetPath,
-        beforeContent: targetBefore,
-        formatChanged:
-          targetBefore !== null &&
-          (targetEncoding !== change.encoding || targetLineEndings !== change.lineEndings),
-        beforeEncoding: targetEncoding,
-        beforeLineEndings: targetLineEndings,
-        afterContent: change.newContent,
-        existedBefore: targetBefore !== null,
-        structuredPatch: createStructuredPatch({
-          filePath: targetPath,
-          oldContent: targetBefore ?? "",
-          newContent: change.newContent,
-        }),
+        content: change.newContent,
+        encoding: change.encoding,
+        lineEndings: change.lineEndings,
+        createParents: true,
+        atomic: true,
+        expectedRevision: change.type === "update" ? change.revision : undefined,
+        trace,
       },
-      () =>
-        fileSystemPort.writeTextFile(
-          {
-            path: targetPath,
-            content: change.newContent,
-            encoding: change.encoding,
-            lineEndings: change.lineEndings,
-            createParents: true,
-            atomic: true,
-            expectedRevision: targetRevision,
-            trace,
-          },
-          { signal: context.abortSignal },
-        ),
+      { signal: context.abortSignal },
     );
+
     if (change.type === "move") {
-      await performFileMutation(
-        context,
-        {
-          path: change.filePath,
-          beforeContent: change.oldContent,
-          beforeEncoding: change.encoding,
-          beforeLineEndings: change.lineEndings,
-          afterContent: null,
-          existedBefore: true,
-          structuredPatch: createStructuredPatch({
-            filePath: change.filePath,
-            oldContent: change.oldContent,
-            newContent: "",
-          }),
-        },
-        () =>
-          fileSystemPort.removeFile(
-            { path: change.filePath, trace },
-            { signal: context.abortSignal },
-          ),
+      await fileSystemPort.removeFile(
+        { path: change.filePath, trace },
+        { signal: context.abortSignal },
       );
     }
   }

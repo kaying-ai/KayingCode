@@ -167,8 +167,8 @@ export function useComposerEditMode(params: {
           sessionId,
           { kind: "userQuery", rowId: row.rowId, entityId },
           {
-            inputKind: row.inputKind ?? "sendText",
-            text: v4QueuedCommandText(row.inputKind ?? "sendText", body),
+            inputKind: "sendText",
+            text: body,
             attachments: row.attachments ?? [],
             ...(row.conversationQuotes ? { conversationQuotes: row.conversationQuotes } : {}),
             // 本地 userInput 投影暂无提交时的 mode/modelSelection；缺省字段保留当前草稿配置。

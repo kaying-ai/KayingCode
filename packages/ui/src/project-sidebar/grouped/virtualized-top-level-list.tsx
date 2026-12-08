@@ -1,9 +1,7 @@
 import type { KayingCodeGroupedTaskViewNode } from "@/project-sidebar/grouped/types.js";
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { matchesRevealTask } from "@/project-sidebar/task-reveal.js";
-import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
+import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { taskKey } from "@/project-sidebar/grouped/ids.js";
 import {
@@ -78,24 +76,6 @@ function VirtualizedGroupedTopLevelList({
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   const shouldVirtualize = shouldVirtualizeGroupedTopLevelNodes(nodes.length);
-  const reveal = useContext(ProjectTaskListContext).revealTask;
-  const revealIndex =
-    reveal && !reveal.pinned
-      ? nodes.findIndex((node) =>
-          node.type === "task"
-            ? matchesRevealTask(node.task, reveal)
-            : node.tasks.some((task) => matchesRevealTask(task, reveal)),
-        )
-      : -1;
-  const rangeExtractor = useCallback(
-    (range: Parameters<typeof defaultRangeExtractor>[0]) => {
-      const indices = defaultRangeExtractor(range);
-      return revealIndex >= 0 && !indices.includes(revealIndex)
-        ? [...indices, revealIndex].sort((a, b) => a - b)
-        : indices;
-    },
-    [revealIndex],
-  );
   const getItemKey = useCallback(
     (index: number) => getTopLevelNodeKey(nodes[index], index),
     [nodes],
@@ -154,7 +134,6 @@ function VirtualizedGroupedTopLevelList({
     getScrollElement: () => scrollElement,
     estimateSize,
     getItemKey,
-    rangeExtractor,
     overscan: GROUPED_TOP_LEVEL_VIRTUALIZATION_OVERSCAN,
     scrollMargin,
     scrollToFn: scrollGroupedTaskVirtualizerToOffset,

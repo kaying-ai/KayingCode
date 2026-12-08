@@ -1,4 +1,3 @@
-import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type {
   KayingCodeTaskMeta,
   KayingCodeProvider,
@@ -47,7 +46,6 @@ export interface WorkspaceHeaderTitleSectionProps {
   reloadSessionDisabled?: boolean;
   reloadSessionPending?: boolean;
   onRefreshGit: () => void;
-  onOpenCodeViewer?: (source: CodeViewerSource) => void;
   workspaceHeaderState: WorkspaceHeaderState;
   isMacDesktop?: boolean;
   isMacFullscreen?: boolean;

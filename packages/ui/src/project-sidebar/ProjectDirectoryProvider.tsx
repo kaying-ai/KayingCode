@@ -1,20 +1,5 @@
 import { useSourceServerDisplayNames } from "@/hooks/useSourceServerDisplayNames.js";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import type { ProjectTaskRef, TaskRevealRequest } from "@/project-sidebar/contract.js";
-import { useTabStoreApi } from "@/store/TabStoreProvider.js";
-import { isWorkspaceTab } from "@/store/tabStore.js";
-import { useKayingCodeSessionStore } from "@/store/kayingcodeSessionStore.js";
-import { matchesRevealTask } from "@/project-sidebar/task-reveal.js";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { countProjectTreeUnreadTasks } from "@/project-sidebar/view.js";
 import { useProjectTree } from "@/project-sidebar/useProjectTree.js";
@@ -38,80 +23,14 @@ function useDirectoryState(isDesktop: boolean) {
     result.loading,
     result.availability,
   );
-  const [revealRequest, setRevealRequest] = useState<TaskRevealRequest | null>(null);
-  const tabs = useTabStoreApi();
-  const viewRef = useRef(preferences.view);
-  useLayoutEffect(() => {
-    viewRef.current = preferences.view;
-  }, [preferences.view]);
-  const isActiveRevealTarget = useCallback(
-    (target: ProjectTaskRef) => {
-      const { activeTabId, tabs: openTabs } = tabs.getState();
-      const tab = openTabs.find((item) => item.id === activeTabId);
-      if (!tab || !isWorkspaceTab(tab)) return false;
-      const activeTaskId = useKayingCodeSessionStore
-        .getState()
-        .getWorkspaceState(tab.workspacePath, tab.workspaceIdentity).activeTaskId;
-      return Boolean(
-        activeTaskId &&
-        matchesRevealTask(
-          {
-            taskId: activeTaskId,
-            workspacePath: tab.workspacePath,
-            workspaceIdentity: tab.workspaceIdentity,
-          },
-          target,
-        ),
-      );
-    },
-    [tabs],
-  );
-  const finishReveal = useCallback((request: TaskRevealRequest) => {
-    setRevealRequest((current) => (current === request ? null : current));
-  }, []);
-  const revealTask = useCallback(
-    (target: ProjectTaskRef, expectedGroupId?: string | null) => {
-      // 分屏后台首发或被拒绝的导航不能覆盖当前会话的定位意图。
-      if (!isActiveRevealTarget(target) || viewRef.current === "unread") return;
-      const request = { target, view: viewRef.current, expectedGroupId };
-      setRevealRequest(request);
-      // 仅等待分组归属的定位需要组织失败取消；不干扰其他视图已可用的定位。
-      if (request.view === "grouped" && expectedGroupId) return () => finishReveal(request);
-    },
-    [isActiveRevealTarget, finishReveal],
-  );
-  useLayoutEffect(() => {
-    if (!revealRequest) return;
-    // 设置页或手机详情可能卸载侧栏；取消资格仍由常驻目录 owner 判断。
-    const check = () => {
-      if (!isActiveRevealTarget(revealRequest.target) || viewRef.current !== revealRequest.view)
-        finishReveal(revealRequest);
-    };
-    const unsubscribeTabs = tabs.subscribe(check);
-    const unsubscribeSessions = useKayingCodeSessionStore.subscribe(check);
-    check();
-    return () => {
-      unsubscribeTabs();
-      unsubscribeSessions();
-    };
-  }, [revealRequest, preferences.view, tabs, isActiveRevealTarget, finishReveal]);
   const projects = useMemo(() => {
     const sorted = preferences.sort(sortedProjects);
     return [...sorted.filter((p) => p.pinned), ...sorted.filter((p) => !p.pinned)];
   }, [sortedProjects, preferences.order]);
   // Context 不受消费方 memo 保护；父级更新 children 时，等价目录不能再次广播。
   return useMemo(
-    () => ({
-      ...result,
-      preferences,
-      projects,
-      groups,
-      deviceNames,
-      revealRequest,
-      revealTask,
-      finishReveal,
-    }),
-    [result, preferences, projects, groups, deviceNames, revealRequest, revealTask, finishReveal],
+    () => ({ ...result, preferences, projects, groups, deviceNames }),
+    [result, preferences, projects, groups, deviceNames],
   );
 }
 type DirectoryState = ReturnType<typeof useDirectoryState>;
@@ -119,7 +38,6 @@ const Context = createContext<DirectoryState | null>(null);
 type DirectoryActions = {
   commitCreatedTask: DirectoryState["commitCreatedTask"];
   refreshTaskGroups: DirectoryState["groups"]["refresh"];
-  revealTask: DirectoryState["revealTask"];
 };
 const ActionsContext = createContext<DirectoryActions | null>(null);
 type ProjectSelection = Pick<
@@ -150,7 +68,6 @@ function DirectoryOwner({ children, isDesktop }: { children: ReactNode; isDeskto
   // 全量目录 Context 会让任务活动穿透 memo；在同一 owner 上按消费职责拆分广播。
   const {
     commitCreatedTask,
-    revealTask,
     groups,
     projects,
     availability,
@@ -163,8 +80,8 @@ function DirectoryOwner({ children, isDesktop }: { children: ReactNode; isDeskto
     tree,
   } = directory;
   const actions = useMemo(
-    () => ({ commitCreatedTask, refreshTaskGroups: groups.refresh, revealTask }),
-    [commitCreatedTask, groups.refresh, revealTask],
+    () => ({ commitCreatedTask, refreshTaskGroups: groups.refresh }),
+    [commitCreatedTask, groups.refresh],
   );
   const projectSelection = useMemo(
     () => ({

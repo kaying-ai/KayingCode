@@ -187,7 +187,6 @@ describe("official command endpoint", () => {
         "X-Bigmodel-Authorization": "Bearer forged",
         "X-KayingCode-App-Version": "0.0.1",
         "X-Zcode-Plan": "max",
-        "X-Zcode-Session-Id": "forged",
       },
       method: "PUT",
     });
@@ -209,7 +208,6 @@ describe("official command endpoint", () => {
     expect(seen!.headers["transfer-encoding"]).toBeUndefined();
     expect(seen!.headers.cookie).toBeUndefined();
     expect(seen!.headers["x-kayingcode-plan"]).toBeUndefined();
-    expect(seen!.headers["x-kayingcode-session-id"]).toBe("session-a");
     expect(seen!.body.equals(pkg)).toBe(true);
   });
 

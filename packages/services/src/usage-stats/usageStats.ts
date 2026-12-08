@@ -1,7 +1,5 @@
 import type {
   AppUsageRequest,
-  CodingPlanCreditsRequest,
-  CodingPlanCreditsSnapshot,
   AppUsageSnapshot,
   UsageStatsRequest,
   UsageStatsSnapshot,
@@ -14,7 +12,6 @@ import { createServiceDescriptor } from "../descriptors.js";
  * 仅保留 agent 数据库本地用量（App Usage）与本地空用量快照。
  */
 export interface IUsageStatsService {
-  getCodingPlanCredits(request: CodingPlanCreditsRequest): Promise<CodingPlanCreditsSnapshot>;
   getAppUsageSnapshot(request: AppUsageRequest): Promise<AppUsageSnapshot>;
   getSnapshot(request: UsageStatsRequest): Promise<UsageStatsSnapshot>;
 }

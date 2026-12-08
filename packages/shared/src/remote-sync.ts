@@ -1,3 +1,5 @@
+import type { ModelSelection } from "./model-selection.js";
+import type { BuiltInSubagentName } from "./subagents-types.js";
 import type { WorkspaceHookDefinition, WorkspaceHookEventName } from "./workspace-hook-config.js";
 
 export interface RemoteSyncWriteAccessResult {
@@ -43,6 +45,14 @@ export interface DataSyncItemSignature {
 export interface DataSyncItemDependencies {
   mcpServers?: string[];
   skills?: string[];
+}
+
+/** 子智能体分类：内置智能体模型覆盖的展示信息。对齐与比较仍按 key 与 contentHash。 */
+export interface DataSyncModelOverrideSummary {
+  /** 「跟随主模型」时为空串，由 inheritParentModel 表达。 */
+  modelId: string;
+  reasoningLevel?: string;
+  inheritParentModel?: boolean;
 }
 
 export interface DataSyncListItem {
@@ -143,6 +153,15 @@ export interface SubagentDataSyncPayload {
     /** 来源端完成 markdown 迁移之后的文件字节。 */
     content: Uint8Array;
     enabled: boolean;
+  }>;
+  /** 选中的内置智能体模型覆盖；key 为内置智能体的状态 ID（`built-in:built-in:<name 小写>`）。 */
+  builtInModelOverrides: Array<{
+    key: string;
+    name: BuiltInSubagentName;
+    /** 具体模型覆盖；与 inheritParentModel 二选一。 */
+    modelSelection?: ModelSelection;
+    /** 「跟随主模型」。 */
+    inheritParentModel?: true;
   }>;
 }
 

@@ -66,7 +66,7 @@ export interface UsageEntitlementRequest {
 
 export interface CodingPlanCreditsRequest {
   preferredProviderId: string;
-  accountAccess: KayingCodeProviderAccountAccess | KayingCodeAccountAccess;
+  accountAccess: ZCodeProviderAccountAccess | ZCodeAccountAccess;
 }
 
 export interface CodingPlanCreditsSnapshot {
