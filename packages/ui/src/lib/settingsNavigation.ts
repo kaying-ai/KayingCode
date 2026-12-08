@@ -13,6 +13,7 @@ export type SettingsSectionId =
   | "mcp"
   | "skill"
   | "plugins"
+  | "worktrees"
   | "archives"
   | "usage"
   | "subagents"
@@ -34,6 +35,7 @@ const SETTINGS_SECTION_INTENT_KEY = "kayingcode-settings-section-intent",
   SETTINGS_PLUGIN_ORIGIN_INTENT_KEY = "kayingcode-settings-plugin-origin-intent",
   SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY = "kayingcode-settings-plugin-scope-key-intent";
 const SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY = "kayingcode-settings-model-provider-id-intent";
+const SETTINGS_WORKTREES_TARGET_INTENT_KEY = "kayingcode-settings-worktrees-target-intent";
 const SETTINGS_SECTION_INTENT_EVENT = "kayingcode:settings-section-intent",
   SETTINGS_LAST_SECTION_STORAGE_KEY = "kayingcode-settings-last-section";
 const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
@@ -48,6 +50,13 @@ const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   "computerUse",
 ]);
 
+export interface SettingsWorktreesTarget {
+  projectId: string;
+  projectName: string;
+  workspacePath: string;
+  sourceServerId?: string;
+}
+
 interface SettingsSectionIntentEventDetail {
   section: SettingsSectionId;
   pluginTab?: SettingsPluginTabTarget;
@@ -55,6 +64,7 @@ interface SettingsSectionIntentEventDetail {
   pluginScopeKey?: string;
   usageTab?: SettingsUsageTabTarget;
   modelProviderId?: string;
+  worktreesTarget?: SettingsWorktreesTarget;
 }
 
 export interface SettingsModelProviderTarget {
@@ -74,6 +84,7 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "mcp" ||
     value === "skill" ||
     value === "plugins" ||
+    value === "worktrees" ||
     value === "usage" ||
     value === "subagents" ||
     value === "commands" ||
@@ -84,6 +95,30 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "shortcuts" ||
     value === "contact"
   );
+}
+
+export function consumePendingSettingsWorktreesTarget(): SettingsWorktreesTarget | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    if (!raw) return undefined;
+    const value = JSON.parse(raw) as Partial<SettingsWorktreesTarget>;
+    return typeof value.projectId === "string" &&
+      typeof value.projectName === "string" &&
+      typeof value.workspacePath === "string"
+      ? {
+          projectId: value.projectId,
+          projectName: value.projectName,
+          workspacePath: value.workspacePath,
+          ...(typeof value.sourceServerId === "string" && value.sourceServerId
+            ? { sourceServerId: value.sourceServerId }
+            : {}),
+        }
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function isSettingsSectionEnabled(section: SettingsSectionId): boolean {

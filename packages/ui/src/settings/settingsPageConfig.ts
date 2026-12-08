@@ -17,6 +17,7 @@ import {
   WandSparkles,
   Keyboard,
   FileSearch,
+  FolderGit2,
   Headset,
   HardDrive,
 } from "lucide-react";
@@ -157,6 +158,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.workspaceFileSearch.title",
     groupId: "basics",
   },
+  // 受管 worktree 按设备统一管理（docs/git/worktree.md §3.10），仅桌面端。
+  {
+    id: "worktrees",
+    icon: FolderGit2,
+    titleId: "git.managedWorktree.manage.nav",
+    groupId: "basics",
+  },
   // KayingCode.localrun：隐藏官方套餐/额度用量分区（无订阅系统）。
 ];
 
@@ -209,7 +217,7 @@ export function isSettingsSectionAvailable(
   section: SettingsSectionId,
   isDesktop: boolean,
 ): boolean {
-  return isDesktop || section !== "remoteDevices";
+  return isDesktop || (section !== "remoteDevices" && section !== "worktrees");
 }
 
 export type { SettingsSectionId };

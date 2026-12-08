@@ -17,6 +17,10 @@ export {
   type ManagedWorktreesDialogProps,
 } from "./ManagedWorktreesDialog.js";
 export {
+  WorktreesSettingsSection,
+  type WorktreesSettingsSectionProps,
+} from "./WorktreesSettingsSection.js";
+export {
   describeRemovalFailure,
   describeWorktreeSupportDisabledReason,
   formatManagedWorktreeError,

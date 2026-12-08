@@ -8,6 +8,7 @@ import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,6 +16,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import {
+  publishFeedbackSessionModel,
+  resolveSessionConfigModelId,
+  toFeedbackModelRef,
+} from "@/feedback/feedbackSubmitModelContext.js";
 import { Hand } from "lucide-react";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
@@ -442,6 +448,7 @@ export function SessionPane({
   onSessionCreated,
   onSelectionSideChatUnavailable,
   focused = true,
+  feedbackModelSource = false,
   telemetryVisible = true,
   onSplitRight,
   onSplitDown,
@@ -857,6 +864,62 @@ export function SessionPane({
   });
   const modelSelectionView =
     modelSelectionRead.state.status === "ready" ? modelSelectionRead.state.view : null;
+  // 反馈单的「当前模型」来源（见 feedbackSubmitModelContext.ts）。
+  const feedbackModelPaneKey = useId();
+  const feedbackSessionConfig =
+    sessionId !== null && snapshot?.sessionId === sessionId ? snapshot.config : null;
+  const feedbackSessionProviderId = feedbackSessionConfig?.provider ?? "";
+  const feedbackSessionModelId = feedbackSessionConfig
+    ? resolveSessionConfigModelId(feedbackSessionConfig)
+    : "";
+  const feedbackSessionThought = feedbackSessionConfig?.thought ?? "";
+  const feedbackComposerProviderId = draftConfig.modelSelection?.providerId ?? "";
+  const feedbackComposerModelId = draftConfig.modelSelection?.modelId ?? "";
+  const feedbackComposerThought = draftConfig.modelSelection?.options?.reasoningLevel ?? "";
+  const feedbackSessionProviderName = resolveProviderLabel(
+    feedbackSessionProviderId,
+    modelSelectionView,
+  );
+  const feedbackComposerProviderName = resolveProviderLabel(
+    feedbackComposerProviderId,
+    modelSelectionView,
+  );
+  useEffect(() => {
+    publishFeedbackSessionModel(feedbackModelPaneKey, {
+      sessionId,
+      primary: feedbackModelSource,
+      focused,
+      sessionModel: toFeedbackModelRef({
+        providerId: feedbackSessionProviderId,
+        modelId: feedbackSessionModelId,
+        reasoningLevel: feedbackSessionThought,
+        providerName: feedbackSessionProviderName,
+      }),
+      composerModel: toFeedbackModelRef({
+        providerId: feedbackComposerProviderId,
+        modelId: feedbackComposerModelId,
+        reasoningLevel: feedbackComposerThought,
+        providerName: feedbackComposerProviderName,
+      }),
+    });
+  }, [
+    feedbackComposerModelId,
+    feedbackComposerProviderId,
+    feedbackComposerProviderName,
+    feedbackComposerThought,
+    feedbackModelPaneKey,
+    feedbackModelSource,
+    feedbackSessionModelId,
+    feedbackSessionProviderId,
+    feedbackSessionProviderName,
+    feedbackSessionThought,
+    focused,
+    sessionId,
+  ]);
+  useEffect(
+    () => () => publishFeedbackSessionModel(feedbackModelPaneKey, null),
+    [feedbackModelPaneKey],
+  );
   const draftModelSelectionRevisionRef = useRef<number | null>(null);
   useEffect(() => {
     if (sessionId !== null) {
