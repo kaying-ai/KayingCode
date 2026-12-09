@@ -17,6 +17,10 @@ import type {
   BrowserViewRestoreTabsRequest,
   BrowserViewportSize,
   ChromeBrowserDataImportResult,
+  ChromeExtensionBridgeStatus,
+  ChromeExtensionDirectoryOpenResult,
+  BrowserExtensionsPageOpenResult,
+  BrowserUseExtensionBrowser,
   DockerContainerInfo,
   EmbeddedBrowserOpenUrlRequest,
   EmbeddedBrowserPermissionPromptEvent,
@@ -235,6 +239,8 @@ declare global {
       ): Promise<EmbeddedBrowserSitePermissionsSnapshot>;
       onBrowserViewDownloadStarted?(handler: (payload: { webContentsId: number; urls: string[] }) => void): () => void;
       browserViewLoadUrl?(payload: { webContentsId: number; url: string }): Promise<void>;
+      /** main 验签后把本地预览地址还原为源 HTML 的 file URL；不可信或非 HTML 为 null */
+      resolveBrowserPreviewSource?(url: string): Promise<string | null>;
       onBrowserViewReady?(
         handler: (payload: {
           workspaceKey: string;
@@ -367,6 +373,18 @@ declare global {
         mode: "cache" | "all",
         target?: "embedded-browser" | "taptap-preview" | "all",
       ): Promise<EmbeddedBrowserDataClearResult>;
+      /** 读取 Chrome 扩展连接器状态。 */
+      getChromeExtensionBridgeStatus?(): Promise<ChromeExtensionBridgeStatus>;
+      /** Chrome 扩展连接或断开时回调最新状态，返回 disposer。 */
+      onChromeExtensionBridgeStatusChanged?(
+        callback: (status: ChromeExtensionBridgeStatus) => void,
+      ): () => void;
+      /** 同步并打开 Chrome 扩展目录。 */
+      openChromeExtensionDirectory?(): Promise<ChromeExtensionDirectoryOpenResult>;
+      /** 打开所选浏览器的扩展页；macOS 直接打开，其他平台复制地址。 */
+      openBrowserExtensionsPage?(
+        browser: BrowserUseExtensionBrowser,
+      ): Promise<BrowserExtensionsPageOpenResult>;
       /** 注册新版本已下载完毕的回调，返回 disposer */
       onUpdateReady(callback: (version: string) => void): () => void;
       /** 注册"手动检查更新"结果的回调，返回 disposer */

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { serverRemoteInfoSchema } from "./server-remote.js";
 import { kayingcodeProcessDiagnosticSchema } from "./process-diagnostic.js";
 import { networkCaptureControlSchema, networkCaptureBatchSchema } from "./networkCapture.js";
+import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
 import { browserCommandSchema } from "./browser-use/commands.js";
 import { browserCommandResultSchema } from "./browser-use/result.js";
 import { modelSelectionSchema } from "./model-selection.js";
@@ -735,6 +736,8 @@ export const hostInitLocalMessageSchema = z.object({
   browserBackendIdentity: z
     .object({ id: nonEmptyStringSchema, generation: z.number().int().nonnegative() })
     .optional(),
+  /** 已连接的 Chrome 扩展 backend；Host 重建时由 Main 带上当前快照，之后靠变更消息增量同步。 */
+  browserExtensionBackends: z.array(browserBackendDescriptorSchema).optional(),
   type: z.literal("init-local"),
   databaseStartupId: z.string().min(1).max(128).optional(),
   hostId: nonEmptyStringSchema.optional(),
@@ -1009,6 +1012,14 @@ export const hostBrowserExecuteResultMessageSchema = z.object({
   result: browserCommandResultSchema,
 });
 
+// main → host：Chrome 扩展 backend 连接/断开后的完整快照（Main 是唯一事实源，Host 只缓存最新值）。
+export const hostBrowserExtensionBackendsChangedMessageSchema = z
+  .object({
+    type: z.literal("browser-extension-backends-changed"),
+    browsers: z.array(browserBackendDescriptorSchema),
+  })
+  .strict();
+
 export const hostCredentialCipherResultMessageSchema = credentialCipherReplySchema
   .extend({
     type: z.literal("credential-cipher-result"),
@@ -1234,6 +1245,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostCronRunMessageSchema,
   hostOffPeakRunMessageSchema,
   hostBrowserExecuteResultMessageSchema,
+  hostBrowserExtensionBackendsChangedMessageSchema,
   hostCredentialCipherResultMessageSchema,
   hostCredentialKeyShareResultMessageSchema,
   hostLocalMediaPreviewPathAuthorizeResultMessageSchema,

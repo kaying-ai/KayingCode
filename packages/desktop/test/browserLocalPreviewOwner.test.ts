@@ -38,7 +38,9 @@ function createGuest(sender: WebContents, session: Session) {
 
 function captureHandler(sessions: readonly Session[]) {
   installBrowserLocalPreview(sessions);
-  const registration = mocks.handle.mock.calls.at(-1);
+  const registration = mocks.handle.mock.calls.find(
+    (call) => call[0] === "kayingcode:browser-view-load-url",
+  );
   expect(registration?.[0]).toBe("kayingcode:browser-view-load-url");
   return registration![1] as (
     event: { sender: WebContents; senderFrame: WebContents },

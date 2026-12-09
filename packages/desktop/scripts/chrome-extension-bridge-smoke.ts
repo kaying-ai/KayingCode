@@ -24,7 +24,7 @@ import type { ChromeExtensionExecutionContext } from "../src/main/browserView/ch
 import type { ChromeExtensionConnection } from "../src/main/browserView/chromeExtension/chromeExtensionConnection.js";
 import {
   CHROME_EXTENSION_BRIDGE_PATH,
-  KAYINGCODE_CHROME_EXTENSION_DEV_ID,
+  ZCODE_CHROME_EXTENSION_DEV_ID,
 } from "../src/main/browserView/chromeExtension/chromeExtensionProtocol.js";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -39,7 +39,7 @@ const PAGE_HTML = `<!doctype html>
 <html>
   <head><title>Bridge Smoke</title></head>
   <body>
-    <h1>KayingCode Bridge Smoke</h1>
+    <h1>ZCode Bridge Smoke</h1>
     <label>Name <input id="name" aria-label="Name" /></label>
     <button id="greet" onclick="document.getElementById('out').textContent = 'Hello, ' + document.getElementById('name').value">Greet</button>
     <p id="out"></p>
@@ -103,10 +103,10 @@ async function rejectsUpgrade(port: number, headers: Record<string, string>): Pr
 
 async function main(): Promise<void> {
   const { server: pageServer, origin } = await startPageServer();
-  const userDataDir = await mkdtemp(join(tmpdir(), "kayingcode-chrome-ext-smoke-"));
+  const userDataDir = await mkdtemp(join(tmpdir(), "zcode-chrome-ext-smoke-"));
   // executor 链路会加载 main logger，它在导入时就确定日志目录；验收日志写进临时目录，不污染用户日志。
-  process.env.KAYINGCODE_ENV ??= "test";
-  process.env.KAYINGCODE_E2E_RUNTIME_LOG_DIR ??= join(userDataDir, "logs");
+  process.env.ZCODE_ENV ??= "test";
+  process.env.ZCODE_E2E_RUNTIME_LOG_DIR ??= join(userDataDir, "logs");
   const { ChromeExtensionBrowserBackend } =
     await import("../src/main/browserView/chromeExtension/chromeExtensionBrowserBackend.js");
   const backend = new ChromeExtensionBrowserBackend({
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
   });
   const connections: ChromeExtensionConnection[] = [];
   const bridge = new ChromeExtensionBridgeServer({
-    appName: "KayingCode Smoke",
+    appName: "ZCode Smoke",
     logger: { info: (m) => log(m), warn: (m) => log(m), debug: () => undefined },
     onConnection: (connection) => {
       connections.push(connection);
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
     );
     assert(
       await rejectsUpgrade(port, {
-        origin: `chrome-extension://${KAYINGCODE_CHROME_EXTENSION_DEV_ID}`,
+        origin: `chrome-extension://${ZCODE_CHROME_EXTENSION_DEV_ID}`,
         host: "evil.example",
       }),
       "non-loopback host must be rejected",
@@ -163,10 +163,10 @@ async function main(): Promise<void> {
     context.on("page", (page) => page.on("dialog", () => undefined));
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
     assert(
-      worker.url().startsWith(`chrome-extension://${KAYINGCODE_CHROME_EXTENSION_DEV_ID}/`),
+      worker.url().startsWith(`chrome-extension://${ZCODE_CHROME_EXTENSION_DEV_ID}/`),
       worker.url(),
     );
-    log("extension loaded", { id: KAYINGCODE_CHROME_EXTENSION_DEV_ID });
+    log("extension loaded", { id: ZCODE_CHROME_EXTENSION_DEV_ID });
 
     // 开发机自己的 Chrome 若装了扩展，也会连上本脚本的 bridge；只认本脚本启动的浏览器实例。
     const instanceId = await waitFor("extension instance id", async () => {
@@ -175,7 +175,7 @@ async function main(): Promise<void> {
           chrome: { storage: { local: { get(key: string): Promise<Record<string, unknown>> } } };
         };
         return (await extensionApi.chrome.storage.local.get(key))[key];
-      }, "kayingcodeBridgeInstanceId");
+      }, "zcodeBridgeInstanceId");
       return typeof stored === "string" ? stored : undefined;
     });
     const ownBrowserId = `extension:${instanceId}`;
@@ -221,7 +221,7 @@ async function main(): Promise<void> {
     expectOk(
       await run({
         method: "playwright",
-        action: { name: "locator", selector: "#name", operation: "fill", value: "KayingCode" },
+        action: { name: "locator", selector: "#name", operation: "fill", value: "ZCode" },
         tabId,
       }),
       "locator fill",
@@ -242,7 +242,7 @@ async function main(): Promise<void> {
       }),
       "evaluate",
     );
-    assert.equal(greeting.value, "Hello, KayingCode");
+    assert.equal(greeting.value, "Hello, ZCode");
     log("locator fill/click", greeting.value);
 
     // 3. ref 快照与可信输入（CDP Input）。

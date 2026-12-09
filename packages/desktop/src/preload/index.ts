@@ -829,6 +829,8 @@ contextBridge.exposeInMainWorld("kayingcode", {
   // CDP-on-guest pivot：`<webview>` guest dom-ready 后上报 webContentsId 给 main attach。
   browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),
+  resolveBrowserPreviewSource: (url: string): Promise<string | null> =>
+    ipcRenderer.invoke(PlatformChannels.BrowserPreviewSourceUrl, url),
   browserViewAttachGuest: (payload: {
     key: string;
     webContentsId: number;
@@ -866,6 +868,31 @@ contextBridge.exposeInMainWorld("kayingcode", {
     mode: "cache" | "all",
     target?: "embedded-browser" | "taptap-preview" | "all",
   ) => ipcRenderer.invoke(PlatformChannels.ClearEmbeddedBrowserData, mode, target),
+  /** 读取 Chrome 扩展连接器状态。 */
+  getChromeExtensionBridgeStatus: (): Promise<
+    import("@zcode/shared").ChromeExtensionBridgeStatus
+  > => ipcRenderer.invoke(PlatformChannels.GetChromeExtensionBridgeStatus),
+  /** Chrome 扩展连接或断开时回调最新状态，返回 disposer。 */
+  onChromeExtensionBridgeStatusChanged: (
+    callback: (status: import("@zcode/shared").ChromeExtensionBridgeStatus) => void,
+  ): (() => void) => {
+    const handler = (
+      _event: unknown,
+      status: import("@zcode/shared").ChromeExtensionBridgeStatus,
+    ) => callback(status);
+    ipcRenderer.on(PlatformChannels.ChromeExtensionBridgeStatusChanged, handler);
+    return () =>
+      ipcRenderer.removeListener(PlatformChannels.ChromeExtensionBridgeStatusChanged, handler);
+  },
+  /** 同步并打开 Chrome 扩展目录，供用户在 Chrome 中加载。 */
+  openChromeExtensionDirectory: (): Promise<
+    import("@zcode/shared").ChromeExtensionDirectoryOpenResult
+  > => ipcRenderer.invoke(PlatformChannels.OpenChromeExtensionDirectory),
+  /** 打开所选浏览器的扩展页；macOS 直接打开，其他平台复制地址。 */
+  openBrowserExtensionsPage: (
+    browser: import("@zcode/shared").BrowserUseExtensionBrowser,
+  ): Promise<import("@zcode/shared").BrowserExtensionsPageOpenResult> =>
+    ipcRenderer.invoke(PlatformChannels.OpenBrowserExtensionsPage, browser),
   /** 读取开发态 stdio tap proxy 开关状态 */
   getKayingCodeStdioTapDevState: (): Promise<KayingCodeStdioTapDevState> =>
     ipcRenderer.invoke(PlatformChannels.GetKayingCodeStdioTapDevState),

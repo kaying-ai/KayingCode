@@ -1,5 +1,6 @@
 import {
   CREDENTIAL_KEY_SHARE_UNAVAILABLE_ERROR_CODE,
+  type BrowserBackendDescriptor,
   type HostQuitBlocker,
   type HostRemoteConversationTelemetryResponse,
 } from "@zcode/shared";
@@ -87,6 +88,7 @@ export interface WindowBootstrapOptions {
 
 export interface HostInitMessage {
   browserBackendIdentity?: { id: string; generation: number };
+  browserExtensionBackends?: BrowserBackendDescriptor[];
   type: typeof HostMessageTypes.InitLocal;
   hostId?: string;
   databaseStartupId?: string;

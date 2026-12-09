@@ -22,6 +22,31 @@ export function createBrowserLocalPreview(): BrowserLocalPreviewContract {
   // 完整退出会清空浏览器标签；进程内共享签名密钥即可支持刷新和 guest 恢复，无需第二份持久化状态。
   const key = randomBytes(32);
   const sign = (rootUrl: string) => createHmac("sha256", key).update(rootUrl).digest("hex");
+  /** 验签并拆出预览根与路径段；签名或路径段不合法时为 null（解码失败会抛错）。资源请求与源文件还原共用这一套规则。 */
+  const parsePreviewUrl = (url: URL): { root: string; segments: string[] } | null => {
+    const [, encodedRoot, ...encodedSegments] = url.pathname.split("/");
+    const rootUrl = decodeURIComponent(encodedRoot ?? "");
+    if (
+      url.protocol !== `${BROWSER_LOCAL_PREVIEW_SCHEME}:` ||
+      url.port ||
+      url.username ||
+      url.password ||
+      !/^[a-f0-9]{64}$/.test(url.hostname) ||
+      !timingSafeEqual(Buffer.from(url.hostname, "hex"), Buffer.from(sign(rootUrl), "hex"))
+    ) {
+      return null;
+    }
+    const segments = encodedSegments.map(decodeURIComponent);
+    if (
+      !segments.length ||
+      segments.some(
+        (part) => !part || part.startsWith(".") || part.includes("\0") || /[\\/:]/.test(part),
+      )
+    ) {
+      return null;
+    }
+    return { root: fileURLToPath(rootUrl), segments };
+  };
   return {
     async resolveNavigation(input) {
       const source = new URL(input);
@@ -54,30 +79,11 @@ export function createBrowserLocalPreview(): BrowserLocalPreviewContract {
         if (request.method !== "GET" && request.method !== "HEAD")
           return new Response(null, { status: 405 });
         const url = new URL(request.url);
-        const [, encodedRoot, ...encodedSegments] = url.pathname.split("/");
-        const rootUrl = decodeURIComponent(encodedRoot ?? "");
-        if (
-          url.protocol !== `${BROWSER_LOCAL_PREVIEW_SCHEME}:` ||
-          url.port ||
-          url.username ||
-          url.password ||
-          !/^[a-f0-9]{64}$/.test(url.hostname) ||
-          !timingSafeEqual(Buffer.from(url.hostname, "hex"), Buffer.from(sign(rootUrl), "hex"))
-        ) {
-          return new Response(null, { status: 403 });
-        }
-        const root = fileURLToPath(rootUrl);
+        const parsed = parsePreviewUrl(url);
+        if (!parsed) return new Response(null, { status: 403 });
+        const { root, segments } = parsed;
         const canonicalRoot = await realpath(root);
         if (resolve(root) !== canonicalRoot) return new Response(null, { status: 403 });
-        const segments = encodedSegments.map(decodeURIComponent);
-        if (
-          !segments.length ||
-          segments.some(
-            (part) => !part || part.startsWith(".") || part.includes("\0") || /[\\/:]/.test(part),
-          )
-        ) {
-          return new Response(null, { status: 403 });
-        }
         const file = await realpath(resolve(canonicalRoot, ...segments));
         // file 页面原有的跨文件权限不受 sandbox 限制；预览只把通过真实目录校验的资源交给 loader。
         if (!isContained(canonicalRoot, file) || !(await stat(file)).isFile())
@@ -92,6 +98,28 @@ export function createBrowserLocalPreview(): BrowserLocalPreviewContract {
         return new Response(response.body, { status: response.status, headers });
       } catch {
         return new Response(null, { status: 404 });
+      }
+    },
+    async sourceUrl(input) {
+      try {
+        const parsed = parsePreviewUrl(new URL(input));
+        if (!parsed) return null;
+        const canonicalRoot = await realpath(parsed.root);
+        if (resolve(parsed.root) !== canonicalRoot) return null;
+        const path = resolve(canonicalRoot, ...parsed.segments);
+        const file = await realpath(path);
+        if (
+          !/\.html?$/i.test(path) ||
+          !/\.html?$/i.test(file) ||
+          !isContained(canonicalRoot, file)
+        ) {
+          return null;
+        }
+        const fileStat = await stat(file);
+        if (!fileStat.isFile() || fileStat.nlink !== 1) return null;
+        return pathToFileURL(path).href;
+      } catch {
+        return null;
       }
     },
   };
@@ -157,5 +185,13 @@ export function installBrowserLocalPreview(requestedSessions: readonly Session[]
       // 被新导航取代的文件错误也不能回写 UI，避免新页面已经成功却被旧错误覆盖。
       if (isCurrent()) throw error;
     }
+  });
+  // 宿主的特权动作（外部打开、设计写回）用这里还原源文件；guest 页面不是 BrowserWindow 的 webContents，调用会被拒绝。
+  ipcMain.handle(PlatformChannels.BrowserPreviewSourceUrl, (event, url: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error("Browser preview source owner mismatch");
+    }
+    return typeof url === "string" ? preview.sourceUrl(url) : null;
   });
 }
