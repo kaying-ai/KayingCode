@@ -18,8 +18,13 @@ export type {
   ManagedWorktreeInventoryTask,
   ManagedWorktreeStartRefs,
   ManagedWorktreeState,
+  ManagedWorktreeUsage,
   RemoveManagedWorktreeResult,
 } from "@zcode/shared";
+
+export type WorktreeSettingsDevice =
+  | { kind: "local" }
+  | { kind: "remote"; sourceServerId: string; name: string };
 import type { ManagedWorktreeInfo, ManagedWorktreeInventoryTask } from "@zcode/shared";
 
 export type ManagedWorktreeTaskRef = Omit<ManagedWorktreeInventoryTask, "createdAt"> & {

@@ -1,199 +1,484 @@
-import { useCallback, useEffect, useState } from "react";
-import { FolderGit2, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+// 设置 › Worktrees（docs/git/worktree.md §3.10、§3.11）：按设备列出全部受管 worktree。
+// 设备选择与记忆页相同（只选设备，不选项目）；列表、删除状态只读所选设备 Host 的 inventory 服务。
+import { useMemo, useState, type ReactNode } from "react";
+import { RefreshCw } from "lucide-react";
+import {
+  GIT_BINARY_UNAVAILABLE_ERROR,
+  MANAGED_WORKTREE_UNSUPPORTED_DEVICE_ERROR,
+  parseRemoteWorkspaceIdentity,
+} from "@zcode/shared";
 import { Button } from "@/components/ui/button.js";
-import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog.js";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.js";
+import { Spinner } from "@/components/ui/spinner.js";
+import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useKayingCodeIntl } from "@/i18n/IntlProvider.js";
-import { logger } from "@/logger.js";
-import type { ManagedWorktreeInventoryEntry } from "./contract.js";
-import { describeRemovalFailure } from "./managedWorktreeErrors.js";
-import { worktreeDirectoryName } from "./worktreeLabel.js";
+import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import {
+  useRemoteDevicePresentationInputs,
+  useSourceServerStatuses,
+} from "@/hooks/useSourceServerStatuses.js";
+import type { SettingsWorktreesTarget } from "@/lib/settingsNavigation.js";
+import { formatBytes } from "@/resource-manager/resourceUsageView.js";
+import { useSettingsSourceServices } from "@/workspace-config-catalog/useConfigWorkspaceServices.js";
+import type {
+  IManagedWorktreeInventoryService,
+  ManagedWorktreeInventoryEntry,
+  WorktreeSettingsDevice,
+} from "@/managed-worktrees/contract.js";
+import {
+  WorktreeInventoryRow,
+  useWorktreeOpenActions,
+  worktreeTitle,
+  type WorktreeTaskTarget,
+} from "@/managed-worktrees/WorktreeInventoryRow.js";
+import { useWorktreeInventory } from "@/managed-worktrees/useWorktreeInventory.js";
+
+const ALL_PROJECTS = "__all__";
+const UNASSIGNED = "__unassigned__";
+const LOCAL_DEVICE_KEY = "local";
 
 export interface WorktreesSettingsSectionProps {
   workspacePath?: string | null;
   workspaceIdentity?: string | null;
-  onOpenTask?: (workspacePath: string, taskId: string, workspaceIdentity?: string) => void;
+  /** 项目菜单 › Worktrees 的落点：预选设备与项目。 */
+  initialTarget?: SettingsWorktreesTarget;
+  onOpenTask?(target: WorktreeTaskTarget): void;
 }
 
-export function WorktreesSettingsSection({ onOpenTask }: WorktreesSettingsSectionProps) {
+/** 设备选择与其他配置页同源；worktree 属于设备，不提供项目级 Scope。 */
+export function WorktreesSettingsSection({
+  workspaceIdentity,
+  initialTarget,
+  onOpenTask,
+}: WorktreesSettingsSectionProps) {
   const { intl } = useKayingCodeIntl();
-  const inventoryService = useOptionalBaseWorkspaceServices()?.managedWorktreeInventoryService;
-  const [entries, setEntries] = useState<ManagedWorktreeInventoryEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [removingPath, setRemovingPath] = useState<string | null>(null);
-  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
-
-  const reload = useCallback(async () => {
-    if (!inventoryService) {
-      setEntries([]);
-      setLoading(false);
-      return;
+  const baseServices = useOptionalBaseWorkspaceServices();
+  const remoteStatuses = useSourceServerStatuses();
+  const remoteInputs = useRemoteDevicePresentationInputs();
+  const initialDeviceKey = useMemo(() => {
+    if (initialTarget?.sourceServerId) return `remote:${initialTarget.sourceServerId}`;
+    if (!initialTarget && workspaceIdentity) {
+      const parsed = parseRemoteWorkspaceIdentity(workspaceIdentity);
+      if (parsed?.kind === "server") return `remote:${parsed.sourceServerId}`;
     }
-    setLoading(true);
-    setError(null);
-    try {
-      const next = await inventoryService.listWorktrees();
-      setEntries(next);
-    } catch (cause) {
-      const detail = cause instanceof Error ? cause.message : String(cause);
-      logger.warn("[managed-worktree] 设置页读取 worktree 列表失败", { error: detail });
-      setError(detail);
-    } finally {
-      setLoading(false);
-    }
-  }, [inventoryService]);
+    return LOCAL_DEVICE_KEY;
+  }, [initialTarget, workspaceIdentity]);
+  const [selectedDeviceKey, setSelectedDeviceKey] = useState(initialDeviceKey);
 
-  useEffect(() => {
-    void reload();
-    if (!inventoryService) return;
-    const sub = inventoryService.onDidChangeWorktrees(() => {
-      void reload();
+  const remoteDevices = useMemo(() => {
+    const ids = new Set<string>([...remoteStatuses.keys(), ...remoteInputs.keys()]);
+    if (initialTarget?.sourceServerId) ids.add(initialTarget.sourceServerId);
+    return [...ids].map((sourceServerId) => {
+      const status = remoteStatuses.get(sourceServerId);
+      const input = remoteInputs.get(sourceServerId);
+      const name = input?.displayName?.trim() || sourceServerId;
+      return {
+        key: `remote:${sourceServerId}`,
+        sourceServerId,
+        name,
+        online: status === "online",
+      };
     });
-    return () => sub.dispose();
-  }, [inventoryService, reload]);
+  }, [remoteStatuses, remoteInputs, initialTarget?.sourceServerId]);
 
-  const handleRemove = useCallback(
-    async (entry: ManagedWorktreeInventoryEntry) => {
-      if (!inventoryService || removingPath) return;
-      setRemovingPath(entry.path);
-      setRowErrors((prev) => {
-        const next = { ...prev };
-        delete next[entry.path];
-        return next;
-      });
-      try {
-        const force = entry.dirty === true && entry.tasks.length === 0;
-        const result = await inventoryService.removeWorktree({
-          path: entry.path,
-          ...(force ? { force: true } : {}),
-        });
-        if (!result.ok) {
-          const desc = describeRemovalFailure(intl, result.error);
-          setRowErrors((prev) => ({
-            ...prev,
-            [entry.path]: desc.detail ? `${desc.message} (${desc.detail})` : desc.message,
-          }));
-        } else {
-          await reload();
-        }
-      } catch (cause) {
-        const detail = cause instanceof Error ? cause.message : String(cause);
-        setRowErrors((prev) => ({ ...prev, [entry.path]: detail }));
-      } finally {
-        setRemovingPath(null);
-      }
-    },
-    [intl, inventoryService, reload, removingPath],
+  const selectedRemote = useMemo(
+    () => remoteDevices.find((item) => item.key === selectedDeviceKey) ?? null,
+    [remoteDevices, selectedDeviceKey],
   );
+  const selectedDevice: WorktreeSettingsDevice = selectedRemote
+    ? { kind: "remote", sourceServerId: selectedRemote.sourceServerId, name: selectedRemote.name }
+    : { kind: "local" };
+
+  const remoteServices = useSettingsSourceServices(
+    selectedRemote?.online ? selectedRemote.sourceServerId : null,
+  );
+  const inventory: IManagedWorktreeInventoryService | undefined = selectedRemote
+    ? remoteServices?.managedWorktreeInventoryService
+    : baseServices?.managedWorktreeInventoryService;
+
+  const targetDeviceKey = initialTarget?.sourceServerId
+    ? `remote:${initialTarget.sourceServerId}`
+    : LOCAL_DEVICE_KEY;
+  const initialProject =
+    initialTarget && selectedDeviceKey === targetDeviceKey
+      ? { id: initialTarget.projectId, name: initialTarget.projectName }
+      : undefined;
+
+  const deviceMenu =
+    remoteDevices.length > 0 ? (
+      <Select value={selectedDeviceKey} onValueChange={setSelectedDeviceKey}>
+        <SelectTrigger
+          className="h-8 w-auto min-w-36"
+          data-testid="settings-worktrees-device-trigger"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={LOCAL_DEVICE_KEY}>
+            {intl.formatMessage({ id: "settings.source.local" })}
+          </SelectItem>
+          {remoteDevices.map((item) => (
+            <SelectItem key={item.key} value={item.key}>
+              {item.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : null;
+
+  const waitingForRemote = Boolean(selectedRemote && selectedRemote.online && !remoteServices);
+  const remoteOffline = Boolean(selectedRemote && !selectedRemote.online);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-medium text-[var(--color-foreground)]">
-            {intl.formatMessage({ id: "git.managedWorktree.manage.nav" })}
-          </h2>
-          <p className="mt-1 text-xs text-[var(--color-foreground-subtle)]">
-            {intl.formatMessage({ id: "git.managedWorktree.manage.description" })}
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={loading || !inventoryService}
-          onClick={() => void reload()}
-        >
-          <RefreshCw className={`mr-1.5 size-3.5 ${loading ? "animate-spin" : ""}`} />
-          {intl.formatMessage({ id: "common.refresh" })}
-        </Button>
+    <div className="space-y-6" data-testid="worktrees-settings-section">
+      {remoteOffline ? (
+        <>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">{deviceMenu}</div>
+          <div className="rounded-xl border border-dashed border-border px-4 py-3 text-ui-base text-foreground-subtle">
+            {intl.formatMessage({ id: "git.managedWorktree.manage.loadFailed" })}
+          </div>
+        </>
+      ) : waitingForRemote ? (
+        <>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">{deviceMenu}</div>
+          <div className="flex items-center gap-2 py-8 text-ui-base text-foreground-subtle">
+            <Spinner className="h-4 w-4" />
+            <span>{intl.formatMessage({ id: "git.managedWorktree.manage.loading" })}</span>
+          </div>
+        </>
+      ) : inventory ? (
+        // 切换设备时卸载旧列表，防止旧设备的条目、占用空间与删除状态短暂显示在新设备下。
+        <WorktreeDeviceList
+          key={selectedDeviceKey}
+          service={inventory}
+          device={selectedDevice}
+          deviceMenu={deviceMenu}
+          {...(initialProject ? { initialProject } : {})}
+          {...(onOpenTask ? { onOpenTask } : {})}
+        />
+      ) : (
+        <>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">{deviceMenu}</div>
+          <UnsupportedDeviceNotice />
+        </>
+      )}
+    </div>
+  );
+}
+
+function UnsupportedDeviceNotice() {
+  const { intl } = useKayingCodeIntl();
+  return (
+    <div
+      data-testid="worktrees-device-unsupported"
+      className="rounded-xl border border-dashed border-border px-4 py-3 text-ui-base text-foreground-subtle"
+    >
+      {intl.formatMessage({ id: "git.managedWorktree.manage.unsupportedDevice" })}
+    </div>
+  );
+}
+
+interface WorktreeGroup {
+  key: string;
+  name: string;
+  entries: ManagedWorktreeInventoryEntry[];
+}
+
+/** 按项目分组，"未关联项目"在最后；组内按创建时间从新到旧。 */
+function groupEntries(
+  entries: readonly ManagedWorktreeInventoryEntry[],
+  unassignedName: string,
+): WorktreeGroup[] {
+  const groups = new Map<string, WorktreeGroup>();
+  for (const entry of entries) {
+    const key = entry.project?.id ?? UNASSIGNED;
+    const group = groups.get(key) ?? {
+      key,
+      name: entry.project?.name ?? unassignedName,
+      entries: [],
+    };
+    group.entries.push(entry);
+    groups.set(key, group);
+  }
+  for (const group of groups.values())
+    group.entries.sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0));
+  return [...groups.values()].sort((left, right) => {
+    if (left.key === UNASSIGNED) return 1;
+    if (right.key === UNASSIGNED) return -1;
+    return left.name.localeCompare(right.name);
+  });
+}
+
+/**
+ * 合计只在可见条目都已算出占用空间后显示；目录缺失与删除中的条目不计算、不计入。
+ * 返回 null 表示还在计算。
+ */
+function sumUsage(
+  entries: readonly ManagedWorktreeInventoryEntry[],
+  usage: ReadonlyMap<string, { bytes: number } | null>,
+): number | null {
+  let total = 0;
+  for (const entry of entries) {
+    if (entry.state === "missing" || entry.removal?.status === "removing") continue;
+    if (!usage.has(entry.path)) return null;
+    total += usage.get(entry.path)?.bytes ?? 0;
+  }
+  return total;
+}
+
+function WorktreeDeviceList({
+  service,
+  device,
+  deviceMenu,
+  initialProject,
+  onOpenTask,
+}: {
+  service: IManagedWorktreeInventoryService;
+  device: WorktreeSettingsDevice;
+  deviceMenu: ReactNode;
+  initialProject?: { id: string; name: string };
+  onOpenTask?(target: WorktreeTaskTarget): void;
+}) {
+  const { intl } = useKayingCodeIntl();
+  const msg = (id: string, values?: Record<string, string>) =>
+    intl.formatMessage({ id: `git.managedWorktree.manage.${id}` }, values);
+  const inventory = useWorktreeInventory(service);
+  const openActions = useWorktreeOpenActions(device);
+  const [projectFilter, setProjectFilter] = useState(initialProject?.id ?? ALL_PROJECTS);
+  const [confirming, setConfirming] = useState<ManagedWorktreeInventoryEntry | null>(null);
+  const unassignedName = msg("unassigned");
+
+  const entries = useMemo(() => inventory.entries ?? [], [inventory.entries]);
+  const allGroups = useMemo(() => groupEntries(entries, unassignedName), [entries, unassignedName]);
+  const visibleGroups = allGroups.filter(
+    (group) => projectFilter === ALL_PROJECTS || group.key === projectFilter,
+  );
+  const visibleEntries = visibleGroups.flatMap((group) => group.entries);
+  const total = sumUsage(visibleEntries, inventory.usage);
+  const filterKnown =
+    projectFilter === ALL_PROJECTS || allGroups.some((g) => g.key === projectFilter);
+
+  const formatCount = (count: number, bytes: number | null) => {
+    const plural = count === 1 ? ".one" : "";
+    return bytes === null
+      ? msg(`summaryCount${plural}`, { count: String(count) })
+      : msg(`summary${plural}`, { count: String(count), size: formatBytes(bytes) });
+  };
+
+  const confirmRemove = () => {
+    const target = confirming;
+    if (!target) return;
+    setConfirming(null);
+    // 只按本次确认框实际展示的丢弃警告发送 force，不把刷新后的状态当成用户确认。
+    void inventory.remove(target, target.dirty === true);
+  };
+
+  // 远端设备的 Core 没有声明 managedWorktrees 能力（旧版本）：Host 返回"设备不支持"（§3.13）。
+  if (inventory.error === MANAGED_WORKTREE_UNSUPPORTED_DEVICE_ERROR)
+    return (
+      <>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">{deviceMenu}</div>
+        <UnsupportedDeviceNotice />
+      </>
+    );
+
+  return (
+    <>
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        {deviceMenu}
+        {allGroups.length > 0 || initialProject ? (
+          <Select value={projectFilter} onValueChange={setProjectFilter}>
+            <SelectTrigger
+              data-testid="worktrees-project-filter"
+              size="lg"
+              className="w-full min-w-0 sm:w-48"
+              aria-label={msg("projectFilter")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_PROJECTS} data-testid="worktrees-project-filter-all">
+                {msg("allProjects")}
+              </SelectItem>
+              {allGroups.map((group) => (
+                <SelectItem
+                  key={group.key}
+                  value={group.key}
+                  data-testid={`worktrees-project-filter-${group.key === UNASSIGNED ? "unassigned" : group.key}`}
+                >
+                  {group.name}
+                </SelectItem>
+              ))}
+              {/* 落点项目没有 worktree 时仍保留选中项，页面显示"这个项目没有 worktree"。 */}
+              {!filterKnown && initialProject ? (
+                <SelectItem value={initialProject.id}>{initialProject.name}</SelectItem>
+              ) : null}
+            </SelectContent>
+          </Select>
+        ) : null}
+        {inventory.entries !== null ? (
+          <span
+            data-testid="worktrees-summary"
+            className="text-ui-sm tabular-nums text-foreground-subtle"
+          >
+            {formatCount(visibleEntries.length, total)}
+          </span>
+        ) : null}
+        <ControlHintTooltip title={msg("refresh")}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-md"
+            className="ml-auto"
+            aria-label={msg("refresh")}
+            data-testid="worktrees-refresh"
+            disabled={inventory.loading}
+            onClick={() => void inventory.refresh()}
+          >
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+          </Button>
+        </ControlHintTooltip>
       </div>
 
-      {error ? (
-        <div className="rounded-lg border border-[var(--color-destructive)]/30 bg-[var(--color-destructive)]/5 px-3 py-2 text-xs text-[var(--color-destructive)]">
-          {error}
+      {inventory.error ? (
+        <div
+          role="alert"
+          data-testid="managed-worktrees-error"
+          className="flex min-w-0 flex-wrap items-center gap-3 text-ui-base text-destructive"
+        >
+          <span>{msg("loadFailed")}</span>
+          <span className="min-w-0 break-all font-mono text-ui-sm text-foreground-subtle">
+            {inventory.error === GIT_BINARY_UNAVAILABLE_ERROR
+              ? intl.formatMessage({ id: "git.empty.gitUnavailableDescription" })
+              : inventory.error}
+          </span>
+          <Button variant="outline" onClick={() => void inventory.reload()}>
+            {intl.formatMessage({ id: "common.retry" })}
+          </Button>
         </div>
       ) : null}
 
-      {loading && entries.length === 0 ? (
-        <div className="flex items-center gap-2 py-8 text-sm text-[var(--color-foreground-subtle)]">
-          <LoaderCircle className="size-4 animate-spin" />
-          <span>{intl.formatMessage({ id: "common.loading" })}</span>
-        </div>
-      ) : entries.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--color-border)] py-10 text-center">
-          <FolderGit2 className="mb-2 size-6 text-[var(--color-foreground-subtle)]" />
-          <p className="text-sm text-[var(--color-foreground-subtle)]">
-            {intl.formatMessage({ id: "git.managedWorktree.manage.empty" })}
-          </p>
+      {inventory.entries === null ? (
+        inventory.loading ? (
+          <div className="flex items-center gap-2 py-6 text-ui-base text-foreground-subtle">
+            <Spinner />
+            {intl.formatMessage({ id: "common.loading" })}
+          </div>
+        ) : null
+      ) : visibleGroups.length === 0 ? (
+        <div
+          data-testid="managed-worktrees-empty"
+          className="rounded-xl border border-dashed border-border px-4 py-3 text-ui-base text-foreground-subtle"
+        >
+          {msg(projectFilter === ALL_PROJECTS ? "empty" : "emptyFiltered")}
         </div>
       ) : (
-        <ul className="space-y-2">
-          {entries.map((entry) => {
-            const label = entry.head
-              ? `${worktreeDirectoryName(entry.path)} (${entry.head.slice(0, 7)})`
-              : worktreeDirectoryName(entry.path);
-            const rowError = rowErrors[entry.path];
-            const isRemoving =
-              removingPath === entry.path || entry.removal?.status === "removing";
-            return (
-              <li
-                key={entry.path}
-                className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background-elevated)] p-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium text-[var(--color-foreground)]">
-                        {label}
-                      </span>
-                      {entry.project ? (
-                        <span className="rounded bg-[var(--color-hover)] px-1.5 py-0.5 text-[11px] text-[var(--color-foreground-subtle)]">
-                          {entry.project.name}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 truncate font-mono text-xs text-[var(--color-foreground-subtle)]">
-                      {entry.path}
-                    </p>
-                    {entry.tasks.length > 0 ? (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {entry.tasks.map((task) => (
-                          <button
-                            key={task.taskId}
-                            type="button"
-                            onClick={() => onOpenTask?.(task.workspacePath, task.taskId)}
-                            className="rounded bg-[var(--color-hover)] px-2 py-0.5 text-xs text-[var(--color-foreground)] hover:underline"
-                          >
-                            {task.title || task.taskId}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                    {rowError ? (
-                      <p className="mt-1.5 text-xs text-[var(--color-destructive)]">{rowError}</p>
-                    ) : null}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={entry.creating || isRemoving}
-                    onClick={() => void handleRemove(entry)}
-                    aria-label={intl.formatMessage({ id: "common.delete" })}
-                  >
-                    {isRemoving ? (
-                      <LoaderCircle className="size-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="size-4" />
-                    )}
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        visibleGroups.map((group) => {
+          const groupTotal = sumUsage(group.entries, inventory.usage);
+          return (
+            <section
+              key={group.key}
+              data-testid="managed-worktree-group"
+              data-project-id={group.key === UNASSIGNED ? "" : group.key}
+              className="flex min-w-0 flex-col gap-2"
+            >
+              <div className="flex min-w-0 items-baseline justify-between gap-3 px-1">
+                <h3 className="min-w-0 truncate text-ui-base font-medium text-foreground">
+                  {group.name}
+                </h3>
+                <span className="shrink-0 text-ui-sm tabular-nums text-foreground-subtlest">
+                  {formatCount(group.entries.length, groupTotal)}
+                </span>
+              </div>
+              <ul className="overflow-hidden rounded-xl bg-surface">
+                {group.entries.map((entry, index) => (
+                  <li key={entry.path}>
+                    {index > 0 ? <div className="h-px bg-border/50" aria-hidden="true" /> : null}
+                    <WorktreeInventoryRow
+                      entry={entry}
+                      usage={inventory.usage.get(entry.path)}
+                      measured={inventory.usage.has(entry.path)}
+                      removingLocally={inventory.localRemovals.has(entry.path)}
+                      rowError={inventory.rowErrors.get(entry.path)}
+                      openActions={openActions}
+                      {...(onOpenTask ? { onOpenTask } : {})}
+                      onDelete={() => setConfirming(entry)}
+                      onPrune={async () => {
+                        if (!entry.sourceRoot) return;
+                        await service.pruneWorktrees({ sourceRoot: entry.sourceRoot });
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })
       )}
-    </div>
+
+      <AlertDialog open={Boolean(confirming)} onOpenChange={(open) => !open && setConfirming(null)}>
+        <AlertDialogContent data-testid="managed-worktree-delete-confirm">
+          {confirming ? (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="break-words">
+                  {msg("confirm.title", { name: worktreeTitle(intl, confirming) })}
+                </AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>{msg("confirm.directory")}</li>
+                    <li>{msg("confirm.ignored")}</li>
+                    {confirming.state === "source-missing" ? (
+                      <li className="text-destructive">{msg("confirm.sourceMissing")}</li>
+                    ) : confirming.state === "removal-leftover" ? (
+                      <li data-testid="managed-worktree-leftover-notice">
+                        {msg("confirm.removalLeftover")}
+                      </li>
+                    ) : confirming.dirty ? (
+                      <li
+                        className="text-destructive"
+                        data-testid="managed-worktree-discard-warning"
+                      >
+                        {msg("confirm.discardChanges")}
+                      </li>
+                    ) : null}
+                    {confirming.tasks.length > 0 ? <li>{msg("confirm.tasks")}</li> : null}
+                    <li>{msg("confirm.background")}</li>
+                  </ul>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel data-testid="managed-worktree-delete-cancel">
+                  {intl.formatMessage({ id: "common.cancel" })}
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  data-testid="managed-worktree-delete-confirm-action"
+                  onClick={confirmRemove}
+                >
+                  {intl.formatMessage({ id: "common.delete" })}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          ) : null}
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

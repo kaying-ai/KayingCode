@@ -82,6 +82,7 @@ import {
 } from "@zcode/services/node";
 import {
   desktopMenuMessageIds,
+  type HostQuitBlocker,
   type Locale,
   type AppSettings,
   type appSettingsPatchSchema,
@@ -712,6 +713,7 @@ const windowTaskRealtimeHostIdMap = new Map<number, string>();
 const windowUnreadCountMap = new Map<number, number>();
 const windowHostProcessMap = new Map<number, ElectronUtilityProcess>();
 const hostRunningTaskCountMap = new Map<ElectronUtilityProcess, number>();
+const hostQuitBlockersMap = new Map<ElectronUtilityProcess, HostQuitBlocker[]>();
 
 // 常驻 cron scheduler 进程句柄；app ready 后拉起，退出前销毁。
 let cronScheduler: CronSchedulerHandle | null = null;
@@ -1635,9 +1637,52 @@ async function prepareWindowsProcessesForUpdateInstall() {
   logWindowsPackagedResourceWritableProbe("after-taskkill");
 }
 
+type WorktreeQuitBlockerCounts = Record<HostQuitBlocker["kind"], number>;
+
+/** 正在新 worktree 中启动的任务数与正在删除的 worktree 数；hosts 缺省为全部 Host（docs/git/worktree.md §6.4）。 */
+function getWorktreeQuitBlockerCounts(
+  hosts: Iterable<ElectronUtilityProcess> = hostQuitBlockersMap.keys(),
+): WorktreeQuitBlockerCounts {
+  const counts: WorktreeQuitBlockerCounts = { "worktree-creating": 0, "worktree-removing": 0 };
+  for (const host of hosts) {
+    for (const blocker of hostQuitBlockersMap.get(host) ?? []) {
+      counts[blocker.kind] += blocker.count;
+    }
+  }
+  return counts;
+}
+
+function hasWorktreeQuitBlockers(counts: WorktreeQuitBlockerCounts): boolean {
+  return counts["worktree-creating"] > 0 || counts["worktree-removing"] > 0;
+}
+
+function worktreeQuitBlockerDetailLines(
+  counts: WorktreeQuitBlockerCounts,
+  isZh: boolean,
+): string[] {
+  const creating = counts["worktree-creating"];
+  const removing = counts["worktree-removing"];
+  return [
+    creating > 0
+      ? isZh
+        ? `正在新 worktree 中启动的任务：${creating} 个，关闭后会丢失。`
+        : `Tasks starting in new worktrees: ${creating}. They will be lost after closing.`
+      : null,
+    removing > 0
+      ? isZh
+        ? `正在删除的 worktree：${removing} 个，关闭后删除会中断。`
+        : `Worktrees being deleted: ${removing}. Deletion will be interrupted after closing.`
+      : null,
+  ].filter((line): line is string => line !== null);
+}
+
 function shouldConfirmAppQuit() {
   // 开发环境里的普通会话经常需要重启 Electron，只在 production 下拦截，避免打断调试。
-  return KAYINGCODE_ENV === "production" && getRunningAgentSessionCount() > 0;
+  // 正在创建或删除的 worktree 关闭后无法恢复，任何环境都要确认。
+  return (
+    (KAYINGCODE_ENV === "production" && getRunningAgentSessionCount() > 0) ||
+    hasWorktreeQuitBlockers(getWorktreeQuitBlockerCounts())
+  );
 }
 
 function confirmAppQuit(originWindow?: BrowserWindow | null) {
@@ -1649,11 +1694,12 @@ function confirmAppQuit(originWindow?: BrowserWindow | null) {
   const isZh = currentApplicationLocale === "zh-CN";
   const runningAgentSessionCount = getRunningAgentSessionCount();
   const detailLines = [
-    runningAgentSessionCount > 0
+    KAYINGCODE_ENV === "production" && runningAgentSessionCount > 0
       ? isZh
         ? `正在进行的会话：${runningAgentSessionCount} 个，退出后会被中断。`
         : `In-progress sessions: ${runningAgentSessionCount}. They will be interrupted after quitting.`
       : null,
+    ...worktreeQuitBlockerDetailLines(getWorktreeQuitBlockerCounts(), isZh),
   ].filter((line): line is string => line !== null);
   const targetWindow =
     originWindow && !originWindow.isDestroyed()
@@ -2082,6 +2128,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
           taskRealtimeBus,
           windowHostProcessMap,
           hostRunningTaskCountMap,
+          hostQuitBlockersMap,
           onAgentProcessExited: (event) => reportAgentProcessExitToArms(event, logger),
           onAgentProcessError: (event) => reportAgentProcessSpawnErrorToArms(event, logger),
           onAgentProcessException: (event) => reportAgentProcessExceptionToArms(event, logger),

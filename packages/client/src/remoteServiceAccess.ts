@@ -50,6 +50,8 @@ import {
   IVoiceInputService,
   IWindowControllerService,
   IProjectService,
+  IManagedWorktreeService,
+  IManagedWorktreeInventoryService,
   IRemoteProjectService,
   ITaskGroupService,
   IGenUiService,
@@ -105,6 +107,8 @@ export interface RemoteServiceAccessOptions {
   voiceInputService?: boolean;
   windowProjectDirectory?: boolean;
   projectService?: boolean;
+  managedWorktreeService?: boolean;
+  managedWorktreeInventoryService?: boolean;
   remoteProjectService?: boolean;
   taskGroupService?: boolean;
   genUiService?: boolean;
@@ -130,6 +134,8 @@ export interface RemoteServiceAccessOptions {
 export class RemoteServiceAccess implements IServiceAccessor {
   readonly windowProjectDirectory?: WindowProjectDirectoryServices;
   readonly projectService?: IProjectService;
+  readonly managedWorktreeService?: IManagedWorktreeService;
+  readonly managedWorktreeInventoryService?: IManagedWorktreeInventoryService;
   readonly remoteProjectService?: IRemoteProjectService;
   readonly taskGroupService?: ITaskGroupService;
   readonly genUiService?: IGenUiService;
@@ -207,6 +213,18 @@ export class RemoteServiceAccess implements IServiceAccessor {
       this.projectService = ProxyChannel.toService<IProjectService>(
         channelClient.getChannel(IProjectService.channelName),
       );
+    }
+    if (options.managedWorktreeService) {
+      this.managedWorktreeService = ProxyChannel.toService<IManagedWorktreeService>(
+        channelClient.getChannel(IManagedWorktreeService.channelName),
+      );
+    }
+    // 设备级管理（设置页 Worktrees）：本机 base 与声明了能力的远端 source-settings 才创建。
+    if (options.managedWorktreeInventoryService) {
+      this.managedWorktreeInventoryService =
+        ProxyChannel.toService<IManagedWorktreeInventoryService>(
+          channelClient.getChannel(IManagedWorktreeInventoryService.channelName),
+        );
     }
     if (options.remoteProjectService) {
       this.remoteProjectService = ProxyChannel.toService<IRemoteProjectService>(
