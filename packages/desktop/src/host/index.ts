@@ -55,6 +55,7 @@ import {
   IExtensionViewsService,
   IExtensionGrantsService,
   IPluginManagementService,
+  IManagedWorktreeService,
   createKayingCodeAgentConnectionScope,
   createWebRemoteProjectTreeActivityBridge,
   type BotProjectConnection,
@@ -82,11 +83,13 @@ import {
   buildTaskChangeSummary,
   createHostApiNetworkTransport,
   createSettingServiceWithMigrations,
+  createManagedWorktreeRouter,
   createWindowHostExtensions,
   getPluginUserOptionsReader,
   getAppConfigDir,
   getKayingCodeDataRootDir,
   type AppControlServiceHandle,
+  type ManagedWorktreeRouter,
   type WindowHostExtensions,
   OffPeakModelUnavailableError,
   OffPeakPermanentDispatchError,
@@ -117,6 +120,7 @@ import {
   isRemoteWorkspaceIdentity,
   resolveWorkspaceKey,
   formatModelPickerValue,
+  type BrowserBackendDescriptor,
   type KayingCodePromptAttachment,
   type KayingCodeStreamEvent,
   type KayingCodeTaskMeta,
@@ -594,8 +598,13 @@ function shareCredentialKeyWithDataRoot(targetBaseDir: string): Promise<void> {
 
 // 资源身份由 Main 的窗口级 owner 持有；Host 只保存 InitLocal 下发的事实并原样转发。
 let browserBackendIdentity: { id: string; generation: number } | undefined;
+// Chrome 扩展 backend 的最新快照；Main 是唯一事实源，这里只缓存 init 与变更消息带来的值。
+let browserExtensionBackends: BrowserBackendDescriptor[] = [];
 const browserControlMainBridge = createBrowserControlMainBridge({
   getBackendIdentity: () => browserBackendIdentity,
+  getExtensionBackends: () => browserExtensionBackends,
+  getDefaultBrowser: async () =>
+    (await activeServices?.get(ISettingService).get())?.browserUseDefaultBrowser,
   postToMain: (message) => {
     if (!parentPort) {
       throw new Error("parentPort unavailable");
@@ -1463,6 +1472,16 @@ const runtimeTaskReporter = {
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["taskRuntimeReporter"];
 
+/** 本机正在进行的 worktree 操作按类型计数为阻止退出事项（docs/git/worktree.md §6.4）。 */
+const worktreeActivityReporter = {
+  onDidChangeWorktreeActivities(activities) {
+    const blockers = (["worktree-creating", "worktree-removing"] as const)
+      .map((kind) => ({ kind, count: activities.filter((item) => item.kind === kind).length }))
+      .filter((blocker) => blocker.count > 0);
+    parentPort?.postMessage({ type: HostResponseTypes.QuitBlockersChanged, blockers });
+  },
+} satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["worktreeActivityReporter"];
+
 let untrackedPromptRpcCount = 0;
 function reportHostRunningTaskCount(): void {
   runtimeTaskReporter.onRunningTaskCountChanged({
@@ -2033,21 +2052,61 @@ function detachSourceSettingsForConnection(
 }
 
 /** Source Settings attachment 只解析当前在线的 Source 代际。 */
+let managedWorktreeRouter: ManagedWorktreeRouter | null = null;
+
+/**
+ * 在线、且握手声明 managedWorktrees 能力的远端设备的 worktree 服务（docs/git/worktree.md §8.4）。
+ * SSH/WSL/Docker 的连接由 Manager 持有，Server 直连由窗口连接表持有；两者都是同一个 Core 的连接。
+ */
+function listManagedWorktreeSources(): Map<string, IManagedWorktreeService> {
+  const sources = new Map<string, IManagedWorktreeService>();
+  const add = (sourceServerId: string | undefined, owner: IServiceAccessor | undefined) => {
+    const service = owner?.managedWorktreeService;
+    if (sourceServerId && service && !sources.has(sourceServerId)) {
+      sources.set(sourceServerId, service);
+    }
+  };
+  for (const state of sourceServerConnectionManager?.listStates() ?? []) {
+    if (state.state !== "online" || !state.sourceServerId) continue;
+    add(
+      state.sourceServerId,
+      sourceServerConnectionManager?.getOnlineConnection(state.sourceServerId)?.services,
+    );
+  }
+  for (const connection of windowRemoteConnectionRegistry.listConnections()) {
+    if (connection.state !== "online" || !connection.sourceServerId) continue;
+    add(
+      connection.sourceServerId,
+      windowRemoteConnectionRegistry
+        .getOnlineSource(connection.sourceServerId)
+        ?.capabilities?.sourceAccessor?.(),
+    );
+  }
+  return sources;
+}
+
 function resolveOnlineSourceConnectionServices(sourceServerId: string): {
   services: IServiceAccessorLike;
+  managedWorktreeInventory?: IServiceAccessor["managedWorktreeInventoryService"];
   generation: number;
 } | null {
   // URL 直连的稳定 serverId 由握手回填到 window registry；按身份定位在线代际，
   // 不再依赖 target.serverId 是否被 Renderer 提前填写。
   const registered = windowRemoteConnectionRegistry.getOnlineSource(sourceServerId);
   if (registered) {
-    return { services: registered.services, generation: registered.generation };
+    return {
+      services: registered.services,
+      managedWorktreeInventory:
+        registered.capabilities?.sourceAccessor?.()?.managedWorktreeInventoryService,
+      generation: registered.generation,
+    };
   }
   // 受管 Source（SSH/WSL/Docker）即使没有窗口 logical session，Manager 也可能持有在线连接。
   const managed = sourceServerConnectionManager?.getOnlineConnection(sourceServerId);
   if (managed) {
     return {
       services: managed.services,
+      managedWorktreeInventory: managed.services.managedWorktreeInventoryService,
       generation:
         sourceServerConnectionManager
           ?.listStates()
@@ -2438,6 +2497,7 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
       ...(event.retryable !== undefined ? { retryable: event.retryable } : {}),
     });
     logWindowHostTopology("remote-connection-closed");
+    managedWorktreeRouter?.syncSources();
   },
   // Source 物理连接自动重连后，Registry 已生成新的 logical session；这里负责 Controller
   // 投影原子换代与 Main 的 route 重映射。提交失败由 Registry 回滚上一代离线 owner。
@@ -2504,6 +2564,7 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
       logger.error("failed to publish committed remote workspace replacement", error);
     }
     logWindowHostTopology("remote-connection-reconnected");
+    managedWorktreeRouter?.syncSources();
   },
   onSessionReconnectError: (error) => {
     logger.warn("failed to replace Source Server logical sessions after reconnect", error);
@@ -2968,7 +3029,10 @@ const windowHostAttachmentRegistry = createWindowHostAttachmentRegistry<
         throw new Error(`Source Server is offline: ${scope.sourceServerId}`);
       }
       return {
-        services: createSourceSettingsServiceCollection(source.services),
+        services: createSourceSettingsServiceCollection(
+          source.services,
+          source.managedWorktreeInventory,
+        ),
         generation: source.generation,
       };
     }
@@ -3047,6 +3111,10 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
       activeSessionRealtimePort.dispose();
       activeSessionRealtimePort = null;
     }
+
+    // worktree router 先于远端连接释放：之后的连接变化不再订阅设备。
+    managedWorktreeRouter?.dispose();
+    managedWorktreeRouter = null;
 
     windowHostExtensions?.dispose();
     windowHostExtensions = null;
@@ -3374,6 +3442,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       requestId: msg.requestId,
       result: msg.result,
     });
+    return;
+  }
+
+  if (msg.type === HostMessageTypes.BrowserExtensionBackendsChanged) {
+    browserExtensionBackends = msg.browsers;
     return;
   }
 
@@ -3923,6 +3996,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
 
   if (msg.type === HostMessageTypes.InitLocal) {
     browserBackendIdentity = msg.browserBackendIdentity;
+    browserExtensionBackends = msg.browserExtensionBackends ?? [];
     if (!port) {
       logger.error("init-local message missing MessagePort");
       return;
@@ -4016,6 +4090,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               kayingcodeBuiltinProviderConfigFilePath: msg.kayingcodeBuiltinProviderConfigFilePath,
               processLifecycleReporter: runtimeProcessLifecycleReporter,
               taskRuntimeReporter: runtimeTaskReporter,
+              worktreeActivityReporter,
               feedback: {
                 getDeviceMid: () => msg.deviceMid,
                 apiBaseUrl: msg.feedbackApiBase,
@@ -4073,6 +4148,17 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           );
           services.register(IKayingCodeTaskService, reportingKayingCodeTaskService);
         }
+        // base attachment 的 managed-worktrees 换成 router（docs/git/worktree.md §6.1）：本地与远程项目
+        // 走同一个频道，router 按 workspaceIdentity 选设备。必须在 base attachment 暴露服务之前注册。
+        const localManagedWorktrees = services.getOptional(IManagedWorktreeService);
+        if (localManagedWorktrees) {
+          managedWorktreeRouter?.dispose();
+          managedWorktreeRouter = createManagedWorktreeRouter({
+            local: localManagedWorktrees,
+            sources: listManagedWorktreeSources,
+          });
+          services.register(IManagedWorktreeService, managedWorktreeRouter);
+        }
         sourceServerRuntimeDeps = {
           services,
           remoteAssets: msg.remoteAssets ?? {},
@@ -4109,6 +4195,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             if (!hostId) throw new Error("remote-project.invalid-host-identity");
             await services.get(IRemoteProjectService).removeHost(hostId);
             windowHostAttachmentRegistry.detachSourceSettingsAttachments(sourceServerId);
+            managedWorktreeRouter?.forgetSource(sourceServerId);
           },
           releaseUnboundProfileHost: async (profile, profiles) =>
             await releaseRemoteProjectProfileHost(
@@ -4123,6 +4210,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           if (state.sourceServerId && shouldDetachSourceSettingsAttachment(state.state)) {
             windowHostAttachmentRegistry.detachSourceSettingsAttachments(state.sourceServerId);
           }
+          // 设备上线、换代、离线都会经过这里（Manager 先更新在线表再发布状态）：worktree router
+          // 按当前连接重新订阅或冻结记录（docs/git/worktree.md §8.4）。
+          managedWorktreeRouter?.syncSources();
         });
         services.register(ISourceServerManagementService, sourceServerManagementService);
         // 扩展门面只在桌面本机 Host 注册：不进远程 workspace 合同、source-settings 与手机白名单。

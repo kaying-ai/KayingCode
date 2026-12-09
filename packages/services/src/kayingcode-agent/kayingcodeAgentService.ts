@@ -5164,11 +5164,15 @@ export function createKayingCodeAgentService(
     },
 
     async releaseSessionsUnderDirectory(params) {
-      // 绝不为卸载拉起 CLI：没有进程时没有驻留会话。
-      const client = processManager.getExistingClient(params);
-      if (!client || client.isDisposed) return { released: [], busy: [] };
-      // 会话选择与忙闲只由 CLI 的驻留表判定；传输失败收敛成 typed failure，调用方不得据此删目录。
-      return await requestSessionReleaseUnderDirectory(client, params.directory);
+      // 绝不为卸载拉起 CLI：没有进程时没有驻留会话。询问全部存活进程，不按 workspace 寻址。
+      const released: string[] = [];
+      for (const runtime of processManager.listManagedProcesses()) {
+        if (runtime.client.isDisposed) continue;
+        const result = await requestSessionReleaseUnderDirectory(runtime.client, params.directory);
+        if (result.busy.length > 0) return { released, busy: result.busy };
+        released.push(...result.released);
+      }
+      return { released, busy: [] };
     },
 
     async queryCommandResult(params) {

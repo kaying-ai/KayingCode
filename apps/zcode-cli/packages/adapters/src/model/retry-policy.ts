@@ -29,6 +29,15 @@ const DEFAULT_RETRY_OPTIONS: ResolvedAiSdkModelRetryOptions = {
   maxDelayMs: DEFAULT_RETRY_MAX_DELAY_MS,
 };
 
+/** 外部给定的等待（Retry-After、准入冷却）之上追加的正向抖动：最多等待的 20%，且不超过 5 秒。 */
+const RETRY_WAIT_JITTER_RATIO = 0.2;
+const RETRY_WAIT_JITTER_MAX_MS = 5_000;
+
+export function retryWaitJitterSpreadMs(waitMs: number): number {
+  if (!Number.isFinite(waitMs) || waitMs <= 0) return 0;
+  return Math.min(waitMs * RETRY_WAIT_JITTER_RATIO, RETRY_WAIT_JITTER_MAX_MS);
+}
+
 export function resolveAiSdkModelRetryOptions(
   options: AiSdkModelRetryOptions | undefined,
   env: EnvRecord,

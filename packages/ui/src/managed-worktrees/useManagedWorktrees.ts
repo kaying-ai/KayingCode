@@ -4,7 +4,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
-import type { IManagedWorktreeService, ManagedWorktreeGroup } from "./contract.js";
+import type {
+  IManagedWorktreeInventoryService,
+  IManagedWorktreeService,
+  ManagedWorktreeGroup,
+} from "./contract.js";
+
+type LegacyWorktreeListService = IManagedWorktreeService & {
+  listWorktrees?(params: { projectId: string }): Promise<{ groups: ManagedWorktreeGroup[] }>;
+};
+
+function groupInventoryEntries(
+  entries: Awaited<ReturnType<IManagedWorktreeInventoryService["listWorktrees"]>>,
+  projectId: string,
+): ManagedWorktreeGroup[] {
+  const bySource = new Map<string, ManagedWorktreeGroup>();
+  for (const entry of entries) {
+    if (entry.project && entry.project.id !== projectId) continue;
+    const sourceRoot = entry.sourceRoot ?? "";
+    let group = bySource.get(sourceRoot);
+    if (!group) {
+      group = { sourceRoot, worktrees: [] };
+      bySource.set(sourceRoot, group);
+    }
+    group.worktrees.push({
+      ...entry,
+      sourceRoot,
+      tasks: entry.tasks,
+    });
+  }
+  return [...bySource.values()];
+}
 
 export interface ManagedWorktreeListState {
   /** null = 尚未成功读取过。重新读取期间保留上一次结果，避免列表闪空。 */
@@ -36,12 +66,18 @@ export function useManagedWorktreeList(
   const [state, setState] = useState<ManagedWorktreeListState>(INITIAL_STATE);
   // 删除、创建变化后都会重新读取；只采纳最后一次请求的结果，迟到的旧结果丢弃。
   const sequence = useRef(0);
+  const inventoryService = useOptionalBaseWorkspaceServices()?.managedWorktreeInventoryService;
+  const legacyService = service as LegacyWorktreeListService | null | undefined;
   const reload = useCallback(async () => {
-    if (!service || !projectId) return;
+    if ((!service && !inventoryService) || !projectId) return;
     const current = ++sequence.current;
     setState((previous) => ({ ...previous, loading: true, error: null }));
     try {
-      const { groups } = await service.listWorktrees({ projectId });
+      const groups = legacyService?.listWorktrees
+        ? (await legacyService.listWorktrees({ projectId })).groups
+        : inventoryService
+          ? groupInventoryEntries(await inventoryService.listWorktrees(), projectId)
+          : [];
       if (current !== sequence.current) return;
       setState({ groups, loading: false, error: null });
     } catch (cause) {
@@ -50,7 +86,7 @@ export function useManagedWorktreeList(
       logger.warn("[managed-worktree] 读取 worktree 列表失败", { projectId, error: message });
       setState((previous) => ({ ...previous, loading: false, error: message }));
     }
-  }, [projectId, service]);
+  }, [inventoryService, legacyService, projectId, service]);
 
   useEffect(() => {
     if (!service || !projectId) {

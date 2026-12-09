@@ -75,6 +75,7 @@ export function getSidePaneTabSearchHint(tab: WorkspaceSidePaneTab): string {
   if (tab.type === "plugin-ui") return `${tab.title} plugin ui panel ${tab.pluginId}`;
   if (tab.type === "extension-view") return `${tab.title} extension view ${tab.viewId}`;
   if (tab.type === "extension-logs") return "extension logs host plugin";
+  if (tab.type === "attachment-preview") return `${tab.filename} attachment preview`;
   return tab.source.path ?? tab.source.title;
 }
 

@@ -29,6 +29,20 @@ prepareServerCredentialStorage 仅由 Desktop 的远程启动命令显式调用�
 原子排他发布该数据根的 0600 随机密钥文件。失败向上传播，不继续发布 ready。
 独立 Server 未传准备参数时仍遵循原显式配置 / 系统库规则。
 
+prepareServerCredentialFile 是 Server 准备命令的入口，返回 Server 应使用的凭据文件。
+共享库（与同机 Desktop 共用）已固定为 OS 来源时，创建 Server 自有目录并在其中准备密钥；
+显式密钥已配置且共享库已有 enc:v2:env: 时保持共享库；其余沿用
+prepareServerCredentialStorage 的共享库规则。判定在共享库的凭据锁 → 密钥锁内完成。
+调用方传入 candidateHostedByPreV2Owner（更新候选 Core 将由不认识 v2 的 Supervisor 托管）时，
+共享库已有任意 enc:v2: 也创建自有目录，且上述显式密钥例外不适用：这些 v2 不是该 owner 写的，
+它托管的候选 Core 会拒绝启动。该事实由调用方判定（Supervisor 正在应答，且已安装制品未声明
+v2）；没有运行中的 Supervisor 时不成立。本模块不从共享数据推断 owner。
+自有目录与其中的 credential-secret 经临时目录 rename 原子发布，目录存在即密钥就绪。
+resolveServerCredentialFile 只读同一事实（自有目录是否存在），供 Core 启动使用，
+不创建目录或密钥；只有 ENOENT 视为不存在，其他错误与非目录向上抛出。readAssignedCredentialsFile 读取进程装配的 KAYINGCODE_CREDENTIALS_FILE：
+空值视为未设置，非绝对路径直接失败。只有 Source Server Core 写入该变量；Desktop Main
+启动时删除继承的该变量，Desktop 的 Main、Host 与 Agent 不采用它。
+
 同一凭据目录的默认来源解析由 createSystemCredentialCipher 唯一负责，Server 与独立 CLI
 均发现私有 credential-secret。系统库成功初始化时，在同一 keyring 锁内原子写入
 credential-source（内容仅为 os，不含密钥），将来源固定到 OS；准备流程见到该标记后

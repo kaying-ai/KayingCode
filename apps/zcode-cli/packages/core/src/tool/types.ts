@@ -159,8 +159,34 @@ export interface InputPreemptionSlot extends InputPreemptionControl {
   decide(): InputPreemptionHandling;
 }
 
+/**
+ * 工作流工具面的未激活形态（docs/dynamic-workflow/launch.md「On demand: activation」）。
+ * - `none`：不是「按需且未激活」（disabled、alwaysOn、已激活）。
+ * - `session`：有 `/workflow` 入口的会话，用户发命令后工具会出现在本会话。
+ * - `subagent`：子 runtime（Agent 子代理、`/expert` 等 workflow 子会话）。未激活状态是创建时从父配置
+ *   带来的，自己没有命令入口，本会话的工具面不会再变。
+ */
+export type DynamicWorkflowToolSurfaceDeferral = "none" | "session" | "subagent";
+export interface FileMutationRecord {
+  /** 正文相同但字节格式变化也属于文件副作用；仅供 runtime 登记使用。 */
+  formatChanged?: boolean;
+  /** IO 报错且无法读回确认结果时，仅作为不可回退的未决记录。 */
+  checkpointMissing?: boolean;
+  beforeEncoding?: import("@zcode/contracts").FileSystemTextEncoding;
+  beforeLineEndings?: import("@zcode/contracts").FileSystemLineEndings;
+  path: string;
+  beforeContent: string | null;
+  afterContent: string | null;
+  existedBefore: boolean;
+  structuredPatch: import("@zcode/contracts").DiffHunk[];
+}
+
 export interface ToolExecutionContext {
   inputPreemption?: InputPreemptionControl;
+  /** 在 IO 开始前登记在途工作；取消返回前等待它确认结束。 */
+  trackFileMutation?: <T>(operation: () => Promise<T>) => Promise<T>;
+  /** 已完成的文件副作用；即使后续失败，executor 也必须把记录交给 runtime 持久化。 */
+  recordFileMutation?: (mutation: FileMutationRecord) => void;
   toolSearch?: ToolSearchExecutionContext;
   toolCallId: string;
   /**
@@ -505,6 +531,7 @@ export interface ToolBatchNotice {
 }
 
 export interface ToolExecutionResult {
+  fileMutations?: FileMutationRecord[];
   toolCallId: string;
   toolName: string;
   success: boolean;
@@ -519,6 +546,8 @@ export interface ToolExecutionResult {
    */
   hookAdditionalContexts?: string[];
   readFileStateMetadata?: PersistedReadFileStateMetadata;
+  /** Agent 调用派生的子代理事实（child session 就绪后才有）；成功与失败结果都带。 */
+  subagent?: import("@zcode/contracts").SubagentIdentity & { background?: true };
   serialization?: ToolResultSerialization;
   /** Executor 汇总后的内部性能事实；不进入模型可见 Tool Output。 */
   performance?: ToolExecutionTelemetry;

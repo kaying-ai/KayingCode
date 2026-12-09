@@ -11,6 +11,7 @@ import { z } from "zod";
 import { serverRemoteInfoSchema } from "./server-remote.js";
 import { kayingcodeProcessDiagnosticSchema } from "./process-diagnostic.js";
 import { networkCaptureControlSchema, networkCaptureBatchSchema } from "./networkCapture.js";
+import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
 import { browserCommandSchema } from "./browser-use/commands.js";
 import { browserCommandResultSchema } from "./browser-use/result.js";
 import { modelSelectionSchema } from "./model-selection.js";
@@ -735,6 +736,8 @@ export const hostInitLocalMessageSchema = z.object({
   browserBackendIdentity: z
     .object({ id: nonEmptyStringSchema, generation: z.number().int().nonnegative() })
     .optional(),
+  /** 已连接的 Chrome 扩展 backend；Host 重建时由 Main 带上当前快照，之后靠变更消息增量同步。 */
+  browserExtensionBackends: z.array(browserBackendDescriptorSchema).optional(),
   type: z.literal("init-local"),
   databaseStartupId: z.string().min(1).max(128).optional(),
   hostId: nonEmptyStringSchema.optional(),
@@ -1009,6 +1012,14 @@ export const hostBrowserExecuteResultMessageSchema = z.object({
   result: browserCommandResultSchema,
 });
 
+// main → host：Chrome 扩展 backend 连接/断开后的完整快照（Main 是唯一事实源，Host 只缓存最新值）。
+export const hostBrowserExtensionBackendsChangedMessageSchema = z
+  .object({
+    type: z.literal("browser-extension-backends-changed"),
+    browsers: z.array(browserBackendDescriptorSchema),
+  })
+  .strict();
+
 export const hostCredentialCipherResultMessageSchema = credentialCipherReplySchema
   .extend({
     type: z.literal("credential-cipher-result"),
@@ -1169,6 +1180,10 @@ export const hostProjectWorkspacePreparedValueSchema = z
     hostId: nonEmptyStringSchema,
     projectId: nonEmptyStringSchema.nullable(),
     workspacePath: nonEmptyStringSchema,
+    // Bug 原因：ProjectDirectories 为受管 worktree 任务新增了可选 cwd，本 schema 是它的严格镜像却没有同步，
+    // main 解析失败后丢弃整条响应，手机/Web 跨项目打开 worktree 任务时永远收不到 bridge-ready。
+    // 修复：镜像补上同一可选字段；main 仍只使用 workspacePath 打开 workspace，不解释 cwd。
+    cwd: nonEmptyStringSchema.optional(),
     workspaceIdentity: nonEmptyStringSchema.optional(),
     additionalDirectories: z.array(nonEmptyStringSchema),
     remote: windowHostRemoteWorkspaceDescriptorSchema.optional(),
@@ -1230,6 +1245,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostCronRunMessageSchema,
   hostOffPeakRunMessageSchema,
   hostBrowserExecuteResultMessageSchema,
+  hostBrowserExtensionBackendsChangedMessageSchema,
   hostCredentialCipherResultMessageSchema,
   hostCredentialKeyShareResultMessageSchema,
   hostLocalMediaPreviewPathAuthorizeResultMessageSchema,
@@ -1549,6 +1565,21 @@ export const hostAgentRunningTaskCountChangedResponseSchema = z.object({
   runningTaskCount: z.number().int().nonnegative(),
 });
 
+/**
+ * 关闭窗口或退出应用会中断、且无法恢复的 Host 事项（docs/git/worktree.md §6.4）：
+ * 正在新 worktree 中启动的任务、正在后台删除的 worktree；以后可加入其他会被关闭中断的 Host 任务。
+ */
+export const hostQuitBlockerSchema = z.object({
+  kind: z.enum(["worktree-creating", "worktree-removing"]),
+  count: z.number().int().positive(),
+});
+export type HostQuitBlocker = z.infer<typeof hostQuitBlockerSchema>;
+
+export const hostQuitBlockersChangedResponseSchema = z.object({
+  type: z.literal("quit-blockers-changed"),
+  blockers: z.array(hostQuitBlockerSchema),
+});
+
 export const hostWorkspaceRunningTaskCountChangedResponseSchema = z.object({
   type: z.literal("workspace-running-task-count-changed"),
   workspacePath: nonEmptyStringSchema,
@@ -1853,6 +1884,7 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostRemoteConversationTelemetryResponseSchema,
   hostPluginTelemetryResponseSchema,
   hostAgentRunningTaskCountChangedResponseSchema,
+  hostQuitBlockersChangedResponseSchema,
   hostWorkspaceRunningTaskCountChangedResponseSchema,
   hostBroadcastEnvelopeSchema,
   hostBroadcastClaimRequestResponseSchema,

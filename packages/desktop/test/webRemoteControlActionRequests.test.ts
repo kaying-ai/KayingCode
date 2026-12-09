@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@arms/rum-electron", () => ({ default: {} }));
 import { respondToWebRemoteControlActionRequest } from "#src/main/web-remote-relay/index.js";
 
 describe("respondToWebRemoteControlActionRequest", () => {

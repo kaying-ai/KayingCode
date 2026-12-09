@@ -85,9 +85,10 @@ describe("microphone IPC handlers", () => {
     const first = reset!({}) as Promise<string>;
     const second = reset!({}) as Promise<string>;
     expect(second).toBe(first);
-    // 测试机不是 macOS：重置不可执行，但仍只创建一次 promise。
-    await expect(first).resolves.toBe("failed");
-    await expect(second).resolves.toBe("failed");
+    // 非 macOS 上重置不可执行返回 failed；macOS 上按 mock 状态返回 granted，且并发调用共享同一 promise。
+    const expectedStatus = process.platform === "darwin" ? "granted" : "failed";
+    await expect(first).resolves.toBe(expectedStatus);
+    await expect(second).resolves.toBe(expectedStatus);
   });
 
   it("rejects unknown microphone settings targets without opening a URL", async () => {

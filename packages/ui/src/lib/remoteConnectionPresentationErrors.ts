@@ -43,6 +43,7 @@ const messageIdByCode: Record<PublicKayingCodeErrorCode, string> = {
   "remote-host-not-found": "remote.error.hostNotFound",
   "remote-host-key-changed": "remote.error.hostKeyChanged",
   "remote-download-failed": "remote.error.downloadFailed",
+  "source-server-release-dns-failed": "remote.error.downloadFailed",
   "remote-upload-failed": "remote.error.uploadFailed",
   "remote-preflight-failed": "remote.error.preflightFailed",
   "remote-install-failed": "remote.error.installFailed",

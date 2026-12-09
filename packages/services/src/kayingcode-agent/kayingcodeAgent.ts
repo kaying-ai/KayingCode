@@ -840,7 +840,7 @@ export interface IKayingCodeAgentService {
    * 传输/协议失败抛 `KayingCodeWorktreeReleaseFailedError`（typed），删除流程据此 fail closed。
    */
   releaseSessionsUnderDirectory?(
-    params: KayingCodeAgentWorkspaceTarget & { directory: string },
+    params: { directory: string } & Partial<KayingCodeAgentWorkspaceTarget>,
   ): Promise<{ released: string[]; busy: string[] }>;
   /**
    * 按 commandId 查询 CLI 对一条命令的裁决（commands/query）；Host 内部用于确认失败的会话命令

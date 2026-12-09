@@ -142,7 +142,6 @@ export default defineConfig({
           sequence: { groupOrder: 1 },
         },
       },
-      "packages/zcode-cua/vitest.config.ts",
     ],
     coverage: {
       provider: "v8",

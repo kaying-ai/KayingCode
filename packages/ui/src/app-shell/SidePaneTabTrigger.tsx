@@ -364,6 +364,11 @@ export function SidePaneTabIcon({ tab }: { tab: WorkspaceSidePaneTab }) {
     return <ScrollTextIcon className="size-3.5" />;
   }
 
+  if (tab.type === "attachment-preview") {
+    const descriptor = resolveFileDisplayDescriptor(tab.filename);
+    return <FileDisplayIcon src={descriptor.fileIconSrc} size={14} className="shrink-0" />;
+  }
+
   if (tab.source.type === "patch") {
     const fileDisplayTarget = getPatchFileDisplayTarget(tab.source);
     if (fileDisplayTarget) {
@@ -591,6 +596,10 @@ export function getSidePaneTabTitle(
 
   if (tab.type === "extension-logs") {
     return formatMessage({ id: "extensions.logs.title" });
+  }
+
+  if (tab.type === "attachment-preview") {
+    return tab.filename || formatMessage({ id: "codeViewer.title" });
   }
 
   return tab.source.title || formatMessage({ id: "codeViewer.title" });

@@ -86,6 +86,18 @@ function hasAcceptedInputProjection(
   );
 }
 
+export const SUBSCRIPTION_RUNTIME_RECYCLED = "fault.subscription.runtimeRecycledReconnectFailed";
+
+export function formatConversationSubscriptionError(
+  intl: { formatMessage: (descriptor: { id: string }) => string },
+  lastError: string,
+): string {
+  if (lastError === SUBSCRIPTION_RUNTIME_RECYCLED) {
+    return intl.formatMessage({ id: "chat.error.runtimeRecycledReconnectFailed" });
+  }
+  return lastError;
+}
+
 export type ConversationStoreStatus =
   // subscribe 在途（首连或断档重订阅）。
   | "connecting"

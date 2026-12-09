@@ -13,6 +13,10 @@ import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
 } from "./browser-use/command-metadata.js";
+import {
+  DEFAULT_BROWSER_USE_DEFAULT_BROWSER,
+  browserUseDefaultBrowserSchema,
+} from "./browser-use/backend.js";
 import { providerFamilyConnectionSelectionSettingsSchema } from "./provider-family-connection-selection.js";
 import {
   connectionProfileSchema,
@@ -550,6 +554,11 @@ const appSettingsObjectSchema = z.object({
   httpProxyNoProxy: nonEmptyStringSchema.optional(),
   httpProxyCaCertPath: nonEmptyStringSchema.optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().default(false),
+  fileTreeHtmlClickOpensBrowser: z.boolean().default(false),
+  // 无法识别的取值（如回滚后读到更新版本新增的浏览器）按默认处理，不让整份设置校验失败回到默认值。
+  browserUseDefaultBrowser: browserUseDefaultBrowserSchema.catch(
+    DEFAULT_BROWSER_USE_DEFAULT_BROWSER,
+  ),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.default(
     DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   ),
@@ -662,6 +671,8 @@ export const appSettingsPatchSchema = z.object({
   httpProxyNoProxy: nonEmptyStringSchema.optional(),
   httpProxyCaCertPath: nonEmptyStringSchema.optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().optional(),
+  fileTreeHtmlClickOpensBrowser: z.boolean().optional(),
+  browserUseDefaultBrowser: browserUseDefaultBrowserSchema.optional(),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.optional(),
   computerUseComposerEntryHidden: z.boolean().optional(),
   taskAutoArchiveEnabled: z.boolean().optional(),

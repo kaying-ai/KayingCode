@@ -2,6 +2,8 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@arms/rum-electron", () => ({ default: {} }));
 import {
   MOBILE_LOG_PULL_DEFAULT_WINDOW_MS,
   pullAndExportMobileLogs,

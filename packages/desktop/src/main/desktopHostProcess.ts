@@ -1,5 +1,7 @@
 import {
   CREDENTIAL_KEY_SHARE_UNAVAILABLE_ERROR_CODE,
+  type BrowserBackendDescriptor,
+  type HostQuitBlocker,
   type HostRemoteConversationTelemetryResponse,
 } from "@zcode/shared";
 import {
@@ -86,6 +88,7 @@ export interface WindowBootstrapOptions {
 
 export interface HostInitMessage {
   browserBackendIdentity?: { id: string; generation: number };
+  browserExtensionBackends?: BrowserBackendDescriptor[];
   type: typeof HostMessageTypes.InitLocal;
   hostId?: string;
   databaseStartupId?: string;
@@ -208,6 +211,8 @@ export function spawnHostProcess(
     taskRealtimeBus?: TaskRealtimeBus;
     windowHostProcessMap: Map<number, ElectronUtilityProcess>;
     hostRunningTaskCountMap: Map<ElectronUtilityProcess, number>;
+    /** 每个 Host 当前阻止退出的事项（docs/git/worktree.md §6.4）；空集合时删除条目。 */
+    hostQuitBlockersMap: Map<ElectronUtilityProcess, HostQuitBlocker[]>;
     onWorkspaceRunningTaskCountChanged?: (
       child: ElectronUtilityProcess,
       event: {
@@ -654,6 +659,15 @@ export function spawnHostProcess(
       return;
     }
 
+    if (result.data.type === HostResponseTypes.QuitBlockersChanged) {
+      if (result.data.blockers.length > 0) {
+        dependencies.hostQuitBlockersMap.set(child, result.data.blockers);
+      } else {
+        dependencies.hostQuitBlockersMap.delete(child);
+      }
+      return;
+    }
+
     if (result.data.type === HostResponseTypes.WorkspaceRunningTaskCountChanged) {
       dependencies.onWorkspaceRunningTaskCountChanged?.(child, {
         workspacePath: result.data.workspacePath,
@@ -717,6 +731,7 @@ export function spawnHostProcess(
     hostLogRelay.flushRawLogs();
     dependencies.logger.info(`[spawnHostProcess] host process (${label}) exited with code ${code}`);
     dependencies.hostRunningTaskCountMap.delete(child);
+    dependencies.hostQuitBlockersMap.delete(child);
     if (shouldRegisterBroadcast) {
       dependencies.broadcastHub.unregister(windowId);
     }

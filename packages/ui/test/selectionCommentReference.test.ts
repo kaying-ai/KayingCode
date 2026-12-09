@@ -193,7 +193,7 @@ describe("delete + undo", () => {
     expect(getConversationSelectionReferenceScope(SESSION, WORKSPACE)).toHaveLength(3);
   });
 
-  it("撤销时若已达条数上限，放弃撤销而不是挤掉别的注释", () => {
+  it("撤销时若已达总长度上限，放弃撤销而不是挤掉别的注释", () => {
     const items = seed();
     const removed = removeConversationSelectionReferenceFromScope(
       SESSION,
@@ -201,7 +201,10 @@ describe("delete + undo", () => {
       items[0]!.id,
     )!;
     const filler = Array.from({ length: 8 }, (_, index) =>
-      reference({ text: `filler-${index}`, anchor: { ...anchor, start: 100 + index, end: 101 + index } }),
+      reference({
+        text: "x".repeat(4000),
+        anchor: { ...anchor, start: 100 + index, end: 101 + index },
+      }),
     );
     setConversationSelectionReferenceScope(SESSION, WORKSPACE, filler);
     expect(restoreConversationSelectionReferenceInScope(SESSION, WORKSPACE, removed)).toBe(false);

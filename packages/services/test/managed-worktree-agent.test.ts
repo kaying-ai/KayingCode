@@ -74,6 +74,7 @@ const host = vi.hoisted(() => {
     private readonly client = createClient();
     getClient = vi.fn(async () => this.client);
     getExistingClient = vi.fn(() => (state.hasExistingClient ? this.client : undefined));
+    listManagedProcesses = vi.fn(() => (state.hasExistingClient ? [{ client: this.client }] : []));
     markReady = vi.fn();
     onRuntimeRestarted = vi.fn(() => ({ dispose: () => undefined }));
     onRuntimeLifecycle = vi.fn(() => ({ dispose: () => undefined }));

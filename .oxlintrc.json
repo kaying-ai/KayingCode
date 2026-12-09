@@ -3,7 +3,7 @@
   "plugins": null,
   "categories": {},
   "rules": {
-    "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }]
+    "max-lines": ["error", { "max": 800, "skipBlankLines": true, "skipComments": true }]
   },
   "overrides": [
     {

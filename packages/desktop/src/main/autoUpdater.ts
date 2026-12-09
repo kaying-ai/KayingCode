@@ -450,19 +450,18 @@ async function quitAndInstallUpdate(rejectUnavailable = false) {
     readyUpdateVersion &&
     readyUpdateRestoredFromPendingReleaseNotes
   ) {
+    // 修复原因（ZCT-2124196508458708992）：待安装状态是从持久化的 pending 说明恢复的，
+    // 本进程从未 check 过该版本；直接 downloadUpdate 会抛 "Please check update first"，
+    // 远端回滚后形成死循环。改为先向 manifest 发起一次确认，远端已回滚时由 update-not-available 清除 pending。
     const restoredVersion = readyUpdateVersion;
-    const restoredReleaseNotes = readyUpdateReleaseNotes;
-    const restoredChannel = readyUpdateChannel ?? availableUpdateChannel;
     logger.warn(
-      `[auto-update] restage restored pending update before install version=${restoredVersion}`,
+      `[auto-update] confirm restored pending update before install version=${restoredVersion}`,
     );
-    clearReadyUpdateState();
-    availableUpdateReleaseNotes = restoredReleaseNotes;
-    setAutoUpdaterMenuState(
-      buildUpdateAvailableState(restoredVersion, restoredReleaseNotes, restoredChannel),
-    );
-    if (await shouldAutoDownloadAndInstallUpdates(autoUpdaterSettingService)) {
-      downloadAvailableUpdate("restored-pending-install");
+    recheckAfterDownload?.("restored-pending-install");
+    if (rejectUnavailable) {
+      throw new Error(
+        `Update is not ready to install: confirming pending update version=${restoredVersion}`,
+      );
     }
     return;
   }
@@ -1830,6 +1829,24 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
       logger.info(
         `[auto-update] already up to date (local=${getCurrentAppVersionForUpdate()}, remote=${info.version})`,
       );
+      if (
+        menuState.kind === "update-downloaded" &&
+        readyUpdateVersion &&
+        readyUpdateRestoredFromPendingReleaseNotes
+      ) {
+        // 修复原因（ZCT-2124196508458708992）：待安装状态是从持久化的 pending 说明恢复的，
+        // manifest 已不提供该版本（灰度撤回或回滚），清除无效 pending 状态，避免下次启动循环提示。
+        const staleVersion = readyUpdateVersion;
+        clearReadyUpdateState();
+        setAutoUpdaterMenuState({ kind: "idle", enabled: true });
+        clearPersistedPostUpdateReleaseNotesForVersion(
+          staleVersion,
+          "remote-no-longer-offers-pending-update",
+        );
+        logger.info(
+          `[auto-update] discard restored pending update; remote no longer offers it version=${staleVersion} remote=${info.version}`,
+        );
+      }
       if (readyUpdateVersion && isReadyUpdateCurrentTarget()) {
         setAutoUpdaterMenuState(buildUpdateDownloadedState(readyUpdateVersion));
         sendManualCheckResult({ kind: "ready", version: readyUpdateVersion });

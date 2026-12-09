@@ -11,6 +11,7 @@ type DesktopBrowserPlatformBridge = Pick<
   | "onBrowserViewSuspend"
   | "onBrowserViewRestore"
   | "browserViewLoadUrl"
+  | "resolveBrowserPreviewSource"
   | "browserViewAttachGuest"
   | "browserViewDetachGuest"
   | "browserViewCloseTab"
@@ -21,6 +22,10 @@ type DesktopBrowserPlatformBridge = Pick<
   | "browserViewUpdateViewport"
   | "importChromeBrowserData"
   | "clearEmbeddedBrowserData"
+  | "getChromeExtensionBridgeStatus"
+  | "onChromeExtensionBridgeStatusChanged"
+  | "openChromeExtensionDirectory"
+  | "openBrowserExtensionsPage"
   | "getPathForFile"
   | "saveFile"
   | "printPageToPdf"
@@ -71,6 +76,9 @@ export const desktopBrowserPlatformBridge = {
   onBrowserViewRestore: (handler) =>
     window.kayingcode?.onBrowserViewRestore?.(handler) ?? (() => {}),
   browserViewLoadUrl: (payload) => window.kayingcode.browserViewLoadUrl!(payload),
+  // 旧 preload 没有该通道时按「还原不了」处理：特权动作不执行，不退回到按页面地址解码。
+  resolveBrowserPreviewSource: (url) =>
+    window.kayingcode?.resolveBrowserPreviewSource?.(url) ?? Promise.resolve(null),
   browserViewAttachGuest: (payload) =>
     window.kayingcode?.browserViewAttachGuest?.(payload) ??
     Promise.resolve({ ok: false, reason: "not-found", recoveryRequested: false }),
@@ -104,4 +112,17 @@ export const desktopBrowserPlatformBridge = {
   clearEmbeddedBrowserData: (mode, target) =>
     window.kayingcode?.clearEmbeddedBrowserData?.(mode, target) ??
     Promise.resolve({ success: false, error: "unsupported" }),
+  // 与 printPageToPdf 相同：按 preload 是否提供决定能力是否存在，设置页据此决定是否渲染 Chrome 扩展分区。
+  getChromeExtensionBridgeStatus: window.kayingcode?.getChromeExtensionBridgeStatus
+    ? () => window.kayingcode.getChromeExtensionBridgeStatus!()
+    : undefined,
+  onChromeExtensionBridgeStatusChanged: window.kayingcode?.onChromeExtensionBridgeStatusChanged
+    ? (callback) => window.kayingcode.onChromeExtensionBridgeStatusChanged!(callback)
+    : undefined,
+  openChromeExtensionDirectory: window.kayingcode?.openChromeExtensionDirectory
+    ? () => window.kayingcode.openChromeExtensionDirectory!()
+    : undefined,
+  openBrowserExtensionsPage: window.kayingcode?.openBrowserExtensionsPage
+    ? (browser) => window.kayingcode.openBrowserExtensionsPage!(browser)
+    : undefined,
 } satisfies DesktopBrowserPlatformBridge;

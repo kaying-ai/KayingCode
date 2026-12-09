@@ -642,6 +642,13 @@ export default {
         ]
       : []),
     {
+      // KayingCode 浏览器连接器（Chrome 扩展）。Main 在用户打开「扩展文件夹」时把它同步到数据目录，
+      // 用户从那里加载；包内路径只作为同步源（macOS 的选择框进不了 .app）。
+      from: "resources/chrome-extension",
+      to: "chrome-extension",
+      filter: ["**/*"],
+    },
+    {
       // 正式包不能依赖仓库目录读取社区、反馈等内置兜底配置。
       // 显式放入 resources/config，与主进程的 process.resourcesPath 解析保持一致。
       from: resolve(workspaceRoot, "config/default.json"),

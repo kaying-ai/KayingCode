@@ -8,6 +8,7 @@ import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,6 +16,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import {
+  publishFeedbackSessionModel,
+  resolveSessionConfigModelId,
+  toFeedbackModelRef,
+} from "@/feedback/feedbackSubmitModelContext.js";
 import { Hand } from "lucide-react";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
@@ -285,6 +291,8 @@ export interface SessionPaneProps {
    * Focus 层：全局快捷键（Esc stop）与 add-to-chat 事件只路由到
    * focused pane。单 pane 消费者（V4ChatPane）缺省 true。
    */
+  /** 主区会话窗格：没有指明会话的反馈单取它的模型（见 feedbackSubmitModelContext.ts）。 */
+  feedbackModelSource?: boolean;
   focused?: boolean;
   /**
    * pane 是否真实可见。分屏的非 focused pane 仍传 true；forceMount 的隐藏侧栏 tab 传 false。
@@ -440,6 +448,7 @@ export function SessionPane({
   onSessionCreated,
   onSelectionSideChatUnavailable,
   focused = true,
+  feedbackModelSource = false,
   telemetryVisible = true,
   onSplitRight,
   onSplitDown,
@@ -855,6 +864,62 @@ export function SessionPane({
   });
   const modelSelectionView =
     modelSelectionRead.state.status === "ready" ? modelSelectionRead.state.view : null;
+  // 反馈单的「当前模型」来源（见 feedbackSubmitModelContext.ts）。
+  const feedbackModelPaneKey = useId();
+  const feedbackSessionConfig =
+    sessionId !== null && snapshot?.sessionId === sessionId ? snapshot.config : null;
+  const feedbackSessionProviderId = feedbackSessionConfig?.provider ?? "";
+  const feedbackSessionModelId = feedbackSessionConfig
+    ? resolveSessionConfigModelId(feedbackSessionConfig)
+    : "";
+  const feedbackSessionThought = feedbackSessionConfig?.thought ?? "";
+  const feedbackComposerProviderId = draftConfig.modelSelection?.providerId ?? "";
+  const feedbackComposerModelId = draftConfig.modelSelection?.modelId ?? "";
+  const feedbackComposerThought = draftConfig.modelSelection?.options?.reasoningLevel ?? "";
+  const feedbackSessionProviderName = resolveProviderLabel(
+    feedbackSessionProviderId,
+    modelSelectionView,
+  );
+  const feedbackComposerProviderName = resolveProviderLabel(
+    feedbackComposerProviderId,
+    modelSelectionView,
+  );
+  useEffect(() => {
+    publishFeedbackSessionModel(feedbackModelPaneKey, {
+      sessionId,
+      primary: feedbackModelSource,
+      focused,
+      sessionModel: toFeedbackModelRef({
+        providerId: feedbackSessionProviderId,
+        modelId: feedbackSessionModelId,
+        reasoningLevel: feedbackSessionThought,
+        providerName: feedbackSessionProviderName,
+      }),
+      composerModel: toFeedbackModelRef({
+        providerId: feedbackComposerProviderId,
+        modelId: feedbackComposerModelId,
+        reasoningLevel: feedbackComposerThought,
+        providerName: feedbackComposerProviderName,
+      }),
+    });
+  }, [
+    feedbackComposerModelId,
+    feedbackComposerProviderId,
+    feedbackComposerProviderName,
+    feedbackComposerThought,
+    feedbackModelPaneKey,
+    feedbackModelSource,
+    feedbackSessionModelId,
+    feedbackSessionProviderId,
+    feedbackSessionProviderName,
+    feedbackSessionThought,
+    focused,
+    sessionId,
+  ]);
+  useEffect(
+    () => () => publishFeedbackSessionModel(feedbackModelPaneKey, null),
+    [feedbackModelPaneKey],
+  );
   const draftModelSelectionRevisionRef = useRef<number | null>(null);
   useEffect(() => {
     if (sessionId !== null) {
@@ -3984,7 +4049,8 @@ export function SessionPane({
             invalidReason={composerEdit.invalidReason}
             workspaceRewind={composerEdit.editSession.workspaceRewind}
             submitting={composerDraftBusy}
-            onRewindWorkspace={handleComposerEditRewindWorkspace}
+            rewindSelected={false}
+            onRewindChange={() => handleComposerEditRewindWorkspace()}
             onCancel={composerEdit.cancelEdit}
           />
         ) : undefined

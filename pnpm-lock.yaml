@@ -28,6 +28,9 @@ patchedDependencies:
   '@extend-ai/react-xlsx@0.16.0':
     hash: b2fc5fcfa1aab1271d20fd539d2a367f06aac08a191425885cf8f1125b7c6bc8
     path: patches/@extend-ai__react-xlsx@0.16.0.patch
+  chokidar@4.0.3:
+    hash: f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807
+    path: patches/chokidar@4.0.3.patch
 
 importers:
 
@@ -332,6 +335,9 @@ importers:
       '@ai-sdk/anthropic':
         specifier: 3.0.81
         version: 3.0.81(patch_hash=d3a7c381eba7f5157f765a0528003af17cf84544911dfb7412c7800168e01c18)(zod@4.6.5)
+      '@ai-sdk/google':
+        specifier: 3.0.152
+        version: 3.0.152(zod@4.6.5)
       '@ai-sdk/openai':
         specifier: ^3.0.58
         version: 3.0.134(zod@4.6.5)
@@ -364,7 +370,7 @@ importers:
         version: 1.2.0
       chokidar:
         specifier: 4.0.3
-        version: 4.0.3
+        version: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
       iconv-lite:
         specifier: 0.7.2
         version: 0.7.2
@@ -1304,7 +1310,7 @@ importers:
         version: 2.13.0
       '@tailwindcss/vite':
         specifier: ^4.2.2
-        version: 4.3.3(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+        version: 4.3.3(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0
@@ -1325,7 +1331,7 @@ importers:
         version: 3.3.1
       '@vitejs/plugin-react':
         specifier: ^6.0.1
-        version: 6.1.2(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+        version: 6.1.2(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       app-builder-bin:
         specifier: 5.0.0-alpha.12
         version: 5.0.0-alpha.12
@@ -1352,7 +1358,7 @@ importers:
         version: 1.64.0(@types/react@19.3.0)(react@19.2.7)
       react-scan:
         specifier: 0.5.7
-        version: 0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.28.2)(eslint@8.41.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32))
+        version: 0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.27.7)(eslint@8.41.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32))
       tailwindcss:
         specifier: ^4.2.2
         version: 4.3.3
@@ -1364,7 +1370,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^8.0.2
-        version: 8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+        version: 8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
       zod:
         specifier: 4.6.5
         version: 4.6.5
@@ -2349,6 +2355,12 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  '@ai-sdk/google@3.0.152':
+    resolution: {integrity: sha512-T61nXuTWG1rk8OLRMqP0UGR1pbVCn1o/B3OWNHP5whY4rPdni8Sx/TeqqOaI/BggI78mMvASkGfApngEe/ZeIA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/openai-compatible@2.0.60':
     resolution: {integrity: sha512-803At7y2fQ/FT6vSedCFbcWlW9JsP2AZHUPZsAYUO9idiIePIgiqcLonhbIm/kMp6wRbVzPtmb8TeXOF/4bTdA==}
     engines: {node: '>=18'}
@@ -2375,6 +2387,12 @@ packages:
 
   '@ai-sdk/provider-utils@4.0.62':
     resolution: {integrity: sha512-+FXkZ2e169zASBHP5HAakP0Iai3Eoa8zgh7bnuZExsek3N9HgGt/c7l1Oibdxb79vvsn5Mrg2Sjam80mR6bL8A==}
+    engines: {node: '>=18.17'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider-utils@4.0.69':
+    resolution: {integrity: sha512-j4coUNodGSDug1pGqmBOdRJKSoJ+QwbVs+gsfufLUx6YPuO87b3Q5ryUfsk1G5xL7IvGLFH+SNih26Oh8Ucv2Q==}
     engines: {node: '>=18.17'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -16508,6 +16526,12 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.5
 
+  '@ai-sdk/google@3.0.152(zod@4.6.5)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.19
+      '@ai-sdk/provider-utils': 4.0.69(zod@4.6.5)
+      zod: 4.6.5
+
   '@ai-sdk/openai-compatible@2.0.60(patch_hash=9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b)(zod@4.6.5)':
     dependencies:
       '@ai-sdk/provider': 3.0.14
@@ -16535,6 +16559,14 @@ snapshots:
       zod: 4.6.5
 
   '@ai-sdk/provider-utils@4.0.62(zod@4.6.5)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.19
+      '@standard-schema/spec': 1.1.0
+      eventsource-parser: 3.1.1
+      undici: 6.29.1
+      zod: 4.6.5
+
+  '@ai-sdk/provider-utils@4.0.69(zod@4.6.5)':
     dependencies:
       '@ai-sdk/provider': 3.0.19
       '@standard-schema/spec': 1.1.0
@@ -21321,6 +21353,13 @@ snapshots:
       postcss-selector-parser: 6.0.10
       tailwindcss: 4.3.3
 
+  '@tailwindcss/vite@4.3.3(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))':
+    dependencies:
+      '@tailwindcss/node': 4.3.3
+      '@tailwindcss/oxide': 4.3.3
+      tailwindcss: 4.3.3
+      vite: 8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+
   '@tailwindcss/vite@4.3.3(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@tailwindcss/node': 4.3.3
@@ -22297,6 +22336,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@vitejs/plugin-react@6.1.2(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))':
+    dependencies:
+      '@rolldown/pluginutils': 1.0.1
+      vite: 8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+
   '@vitejs/plugin-react@6.1.2(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
@@ -22314,7 +22358,7 @@ snapshots:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@1.8.0))(msw@2.15.0(@types/node@24.19.2)(typescript@6.0.3))(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@1.8.0))(msw@2.15.0(@types/node@24.19.2)(typescript@6.0.3))(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -23395,7 +23439,7 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.3
 
-  chokidar@4.0.3:
+  chokidar@4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807):
     dependencies:
       readdirp: 4.1.2
 
@@ -29311,7 +29355,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
-  react-scan@0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.28.2)(eslint@8.41.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)):
+  react-scan@0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.27.7)(eslint@8.41.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)):
     dependencies:
       '@babel/core': 7.29.7
       '@babel/types': 7.29.11
@@ -29327,8 +29371,8 @@ snapshots:
       react-dom: 19.2.7(react@19.2.7)
       react-grab: 0.1.37(react@19.2.7)
     optionalDependencies:
-      esbuild: 0.28.2
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32))
+      esbuild: 0.27.7
+      unplugin: 3.7.0(esbuild@0.27.7)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@opentelemetry/core'
@@ -29914,14 +29958,14 @@ snapshots:
       ajv: 6.15.0
       ajv-keywords: 3.5.2(ajv@6.15.0)
 
-  schema-utils@4.8.1(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)):
+  schema-utils@4.8.1(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optionalDependencies:
-      webpack: 5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)
+      webpack: 5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)
     optional: true
 
   schema-utils@4.8.1(webpack@5.91.0(@swc/core@1.3.96)(postcss@8.5.32)):
@@ -30735,16 +30779,16 @@ snapshots:
       lightningcss: 1.33.0
       postcss: 8.5.32
 
-  terser-webpack-plugin@5.6.1(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)):
+  terser-webpack-plugin@5.6.1(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
-      schema-utils: 4.8.1(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32))
+      schema-utils: 4.8.1(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32))
       terser: 5.51.2
-      webpack: 5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)
+      webpack: 5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)
     optionalDependencies:
       '@swc/core': 1.3.96
-      esbuild: 0.28.2
+      esbuild: 0.27.7
       postcss: 8.5.32
     optional: true
 
@@ -30967,7 +31011,7 @@ snapshots:
     dependencies:
       bundle-require: 5.1.0(esbuild@0.27.7)
       cac: 6.7.14
-      chokidar: 4.0.3
+      chokidar: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
       consola: 3.4.2
       debug: 4.4.3
       esbuild: 0.27.7
@@ -31201,18 +31245,18 @@ snapshots:
 
   unpipe@1.0.0: {}
 
-  unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)):
+  unplugin@3.7.0(esbuild@0.27.7)(rolldown@1.2.15)(rollup@4.66.0)(vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.0.1
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
     optionalDependencies:
-      esbuild: 0.28.2
+      esbuild: 0.27.7
       rolldown: 1.2.15
       rollup: 4.66.0
-      vite: 8.3.5(@types/node@25.9.9)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
-      webpack: 5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)
+      vite: 8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+      webpack: 5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)
     optional: true
 
   unsafe-pointer@0.2.0:
@@ -31445,6 +31489,24 @@ snapshots:
     optionalDependencies:
       '@types/node': 24.19.2
       esbuild: 0.28.2
+      fsevents: 2.3.3
+      jiti: 2.7.0
+      sass: 1.107.0
+      stylus: 0.64.0
+      terser: 5.51.2
+      tsx: 4.23.15
+      yaml: 2.9.1
+
+  vite@8.3.5(@types/node@25.9.9)(esbuild@0.27.7)(jiti@2.7.0)(sass@1.107.0)(stylus@0.64.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1):
+    dependencies:
+      lightningcss: 1.33.0
+      picomatch: 4.0.7
+      postcss: 8.5.32
+      rolldown: 1.2.15
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 25.9.9
+      esbuild: 0.27.7
       fsevents: 2.3.3
       jiti: 2.7.0
       sass: 1.107.0
@@ -31736,7 +31798,7 @@ snapshots:
 
   webpack-virtual-modules@0.6.2: {}
 
-  webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32):
+  webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32):
     dependencies:
       '@types/eslint-scope': 3.7.7
       '@types/estree': 1.0.10
@@ -31759,7 +31821,7 @@ snapshots:
       neo-async: 2.6.2
       schema-utils: 3.3.0
       tapable: 2.3.3
-      terser-webpack-plugin: 5.6.1(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32)(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.28.2)(postcss@8.5.32))
+      terser-webpack-plugin: 5.6.1(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32)(webpack@5.91.0(@swc/core@1.3.96)(esbuild@0.27.7)(postcss@8.5.32))
       watchpack: 2.6.3
       webpack-sources: 3.6.0
     transitivePeerDependencies:

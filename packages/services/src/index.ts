@@ -357,8 +357,8 @@ export type {
 
 // 受管 worktree 任务服务；只导出 descriptor 与契约，实现由本地桌面 Host 的 node.ts 装配。
 export {
+  IManagedWorktreeInventoryService,
   IManagedWorktreeService,
-  type ManagedWorktreeGroup,
   type ManagedWorktreeWorkspace,
   type StartManagedWorktreeCreationResult,
 } from "./managed-worktree-tasks/contract.js";

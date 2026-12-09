@@ -122,6 +122,8 @@ export const ServiceChannels = {
   Project: "project",
   /** 受管 worktree 任务管理（列表、删除、起点、fork 到新 worktree），仅本地桌面 Host。 */
   ManagedWorktrees: "managed-worktrees",
+  /** 受管 worktree 设备级清点与删除服务。 */
+  ManagedWorktreeInventory: "managed-worktree-inventory",
   TaskGroups: "task-groups",
   RemoteProjects: "remote-projects",
   WindowProject: "window-project",
@@ -405,6 +407,8 @@ export const PlatformChannels = {
   BrowserViewAttachGuest: "kayingcode:browser-view-attach-guest",
   /** 可信宿主发起导航；main 将本地 HTML 转成有目录边界的预览地址。 */
   BrowserViewLoadUrl: "kayingcode:browser-view-load-url",
+  /** 可信宿主请求 main 验签，把预览地址还原为源 HTML 的 file URL（外部打开、设计写回用）。 */
+  BrowserPreviewSourceUrl: "kayingcode:browser-preview-source-url",
   /** Renderer → Main：重建 `<webview>` 前主动断开旧 guest 的 CDP。 */
   BrowserViewDownloadStarted: "kayingcode:browser-view-download-started",
   BrowserViewDetachGuest: "kayingcode:browser-view-detach-guest",
@@ -426,6 +430,14 @@ export const PlatformChannels = {
   ImportChromeBrowserData: "kayingcode:import-chrome-browser-data",
   /** Renderer → Main：清理内置浏览器缓存或全部站点数据。 */
   ClearEmbeddedBrowserData: "kayingcode:clear-embedded-browser-data",
+  /** Renderer → Main：读取浏览器扩展连接器状态（设置页「浏览器控制 → 默认浏览器」）。 */
+  GetChromeExtensionBridgeStatus: "kayingcode:get-chrome-extension-bridge-status",
+  /** Main → Renderer：Chrome 扩展连接或断开后推送最新状态。 */
+  ChromeExtensionBridgeStatusChanged: "kayingcode:chrome-extension-bridge-status-changed",
+  /** Renderer → Main：同步随包扩展到稳定目录并在文件管理器中打开。 */
+  OpenChromeExtensionDirectory: "kayingcode:open-chrome-extension-directory",
+  /** Renderer → Main：打开所选浏览器的扩展页；macOS 直接打开，其他平台复制地址。 */
+  OpenBrowserExtensionsPage: "kayingcode:open-browser-extensions-page",
   /** Main → Renderer：通知有新版本已下载完毕，可以重启安装 */
   UpdateReady: "kayingcode:update-ready",
   /** Main → Renderer：用户手动点击"检查更新"后的结果反馈（toast 用） */
@@ -658,6 +670,8 @@ export const HostMessageTypes = {
   OffPeakRun: "off-peak-run",
   /** main → host：browser-use 命令执行结果（CDP 执行完回传，按 requestId 关联） */
   BrowserExecuteResult: "browser-execute-result",
+  /** main → host：Chrome 扩展 backend 列表变化（完整快照，Host 用于 interaction/browserList） */
+  BrowserExtensionBackendsChanged: "browser-extension-backends-changed",
   /** main → host：本地视频 canonical path 授权结果 */
   LocalMediaPreviewPathAuthorizeResult: "local-media-preview-path-authorize-result",
   /** main → host：插件 UI 沙箱登记结果（PluginSandboxRegisterResultPayload） */
@@ -730,6 +744,8 @@ export const HostResponseTypes = {
   NetworkCaptureBatch: "network-capture-batch",
   /** host 内当前正在执行 prompt 的 agent session 数量变化 */
   AgentRunningTaskCountChanged: "agent-running-task-count-changed",
+  /** host 内阻止退出或关闭窗口的事项变化（如正在创建/删除受管 worktree） */
+  QuitBlockersChanged: "quit-blockers-changed",
   /** host 内指定 workspace 当前仍未 terminal 的 task 数量变化 */
   WorkspaceRunningTaskCountChanged: "workspace-running-task-count-changed",
   /** host → main：workspace generation 已可安全 attach */

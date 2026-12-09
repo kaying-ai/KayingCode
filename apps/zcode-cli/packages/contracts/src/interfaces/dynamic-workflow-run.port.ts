@@ -1149,3 +1149,9 @@ export interface DynamicWorkflowRunSessionSummary {
    */
   resumable: boolean;
 }
+
+/** 冷恢复完整 Activity 索引；只含身份、状态与事件水位，不携带脚本或结果。 */
+export interface DynamicWorkflowActivityHistory {
+  runs: Array<{ runId: string; status: string; sequence: number; settledAt?: number | null }>;
+  childSessionIds: string[];
+}

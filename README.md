@@ -13,15 +13,15 @@
 
 ## 下载
 
-最新版本：**0.3.2**（[全部版本与校验值](https://github.com/kaying-ai/KayingCode/releases)）
+最新版本：**0.4.0**（[全部版本与校验值](https://github.com/kaying-ai/KayingCode/releases)）
 
 | 平台              | 下载                                                                                                                                                                                                                                                                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows x64       | [安装包](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-win-x64.exe)                                                                                                                                                                                                                     |
-| macOS Apple Silicon | [DMG](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-mac-arm64.dmg)                                                                                                                                                                                                                     |
-| Linux x64         | [AppImage](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-x86_64.AppImage) · [deb](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-amd64.deb) · [rpm](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-x86_64.rpm) · [pacman](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-x64.pkg.tar.zst) |
-| Linux arm64       | [AppImage](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-arm64.AppImage) · [deb](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-arm64.deb) · [rpm](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-aarch64.rpm) · [pacman](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-linux-aarch64.pkg.tar.zst) |
-| Android           | [APK](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.3.2/KayingCode-0.3.2-android-universal.apk)                                                                                                                                                                                                             |
+| Windows x64       | [安装包](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-win-x64.exe)                                                                                                                                                                                                                     |
+| macOS Apple Silicon | [DMG](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-mac-arm64.dmg)                                                                                                                                                                                                                     |
+| Linux x64         | [AppImage](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-x86_64.AppImage) · [deb](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-amd64.deb) · [rpm](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-x86_64.rpm) · [pacman](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-x64.pkg.tar.zst) |
+| Linux arm64       | [AppImage](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-arm64.AppImage) · [deb](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-arm64.deb) · [rpm](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-aarch64.rpm) · [pacman](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-linux-aarch64.pkg.tar.zst) |
+| Android           | [APK](https://github.com/kaying-ai/KayingCode/releases/download/kaying-code-v0.4.0/KayingCode-0.4.0-android-universal.apk)                                                                                                                                                                                                             |
 
 macOS Intel（x64）安装包自 0.1.5 起暂停构建；0.1.4 及更早版本仍可在 Releases 中获取。Windows 当前使用自签证书，安装时可能提示“未知发布者”。各平台系统要求与安装说明见对应应用文档。
 
@@ -141,7 +141,7 @@ git log --oneline "$upstream_base"..upstream/main
 git diff --stat "$upstream_base" upstream/main
 ```
 
-按模块更新 spec、适配实现和测试，记录采纳项、保留的差异和未完成项，验证后向产品 `main` 提交 PR。目标差异全部审阅并验收后，再更新 `UPSTREAM_BASE.json`。KayingCode 自身版本独立管理。
+按模块更新 spec、适配实现和测试，记录采纳项、保留的差异和未完成项，验证后向产品 `main` 提交 PR。采纳时坚持非游戏类扩展以上游为准、通用 Agent 机制与 UI/UX 优先复用上游、减少重复建设并以低侵入方式扩展上游缺失能力的原则。目标差异全部审阅并验收后，再更新 `UPSTREAM_BASE.json`。KayingCode 自身版本独立管理。
 
 ## 初始化
 

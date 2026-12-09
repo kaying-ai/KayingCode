@@ -16,8 +16,9 @@ import { isSamePath, resolveWorkspaceHookTrustIdentity } from "@zcode/shared/man
 import { createGitWorktreeRepo } from "../src/git/managed-worktree/gitWorktreeRepo.js";
 import { createGitCommandProvider } from "../src/git/providers/gitCommandProvider.js";
 import {
+  IManagedWorktreeInventoryService,
   IManagedWorktreeService,
-  createManagedWorktreeService,
+  createManagedWorktreeServices,
   createWorktreeRemovalGate,
   type ManagedWorktreeServicePorts,
 } from "../src/managed-worktree-tasks/index.js";
@@ -74,19 +75,17 @@ describe("git worktree repo", () => {
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     expect(created.worktree.path).toContain(join(root, ".kayingcode", "worktrees"));
-    expect(created.worktree.state).toBe("ok");
-    expect(created.worktree.dirty).toBe(false);
     expect(isSamePath(created.cwd, created.worktree.path)).toBe(true);
 
     // 用户自建 worktree 不属于受管布局，不能出现在列表里。
     const userWorktree = join(root, "user-worktree");
     runGit(repo, "worktree", "add", "--detach", userWorktree, "HEAD");
 
-    const listed = await worktrees.list({ sourcePath: repo });
-    expect(listed.sourceRoot && isSamePath(listed.sourceRoot, repo)).toBe(true);
-    expect(listed.worktrees).toHaveLength(1);
-    expect(isSamePath(listed.worktrees[0]!.path, created.worktree.path)).toBe(true);
-    expect(listed.worktrees[0]!.bucket).toBe(created.worktree.bucket);
+    const listed = await worktrees.scan({ sourcePaths: [repo] });
+    expect(listed).toHaveLength(1);
+    expect(isSamePath(listed[0]!.path, created.worktree.path)).toBe(true);
+    expect(listed[0]!.bucket).toBe(created.worktree.bucket);
+    expect(listed[0]!.state).toBe("ok");
 
     const resolved = await worktrees.resolveManagedWorktree(created.worktree.path);
     expect(resolved && isSamePath(resolved.sourceRoot, repo)).toBe(true);
@@ -94,11 +93,11 @@ describe("git worktree repo", () => {
 
     // 目录被手动删除 → 归类为 missing，仍保留登记；prune 后登记消失。
     await rm(created.worktree.path, { recursive: true, force: true });
-    const missing = await worktrees.list({ sourcePath: repo });
-    expect(missing.worktrees).toHaveLength(1);
-    expect(missing.worktrees[0]!.state).toBe("missing");
+    const missing = await worktrees.scan({ sourcePaths: [repo] });
+    expect(missing).toHaveLength(1);
+    expect(missing[0]!.state).toBe("missing");
     await worktrees.prune({ sourcePath: repo });
-    expect((await worktrees.list({ sourcePath: repo })).worktrees).toEqual([]);
+    expect(await worktrees.scan({ sourcePaths: [repo] })).toEqual([]);
   });
 
   it("classifies dirty worktrees and refuses non-managed removals", async () => {
@@ -122,7 +121,7 @@ describe("git worktree repo", () => {
     await expect(worktrees.remove({ path: created.worktree.path, force: true })).resolves.toEqual({
       ok: true,
     });
-    expect((await worktrees.list({ sourcePath: repo })).worktrees).toEqual([]);
+    expect(await worktrees.scan({ sourcePaths: [repo] })).toEqual([]);
   });
 });
 
@@ -316,7 +315,6 @@ function createServiceHarness(projectRoot: string, worktreeRoot: string, cwd: st
   );
   const queryCommandResult = vi.fn(async (): Promise<CommandAck | "unknown"> => "unknown");
   const ports: ManagedWorktreeServicePorts = {
-    isLocalHost: true,
     repository: async () => ({
       readTree: () => createProjectTree(projectRoot),
       resolveSessionDirectories: () => ({
@@ -329,7 +327,7 @@ function createServiceHarness(projectRoot: string, worktreeRoot: string, cwd: st
       releaseReservedTask,
     }),
     git: {
-      list: async () => ({ sourceRoot: projectRoot, worktrees: [] }),
+      scan: async () => [],
       create: async () => ({
         ok: true,
         worktree: {
@@ -338,8 +336,6 @@ function createServiceHarness(projectRoot: string, worktreeRoot: string, cwd: st
           sourceRoot: projectRoot,
           head: "abc",
           branchName: null,
-          state: "ok",
-          dirty: false,
         },
         cwd,
       }),
@@ -348,11 +344,13 @@ function createServiceHarness(projectRoot: string, worktreeRoot: string, cwd: st
       listStartRefs: async () => null,
       isDirty: async () => false,
       resolveManagedWorktree: async () => ({ worktreeRoot, sourceRoot: projectRoot }),
+      resolveOrphanWorktree: async () => null,
     },
     removalGate: createWorktreeRemovalGate(),
     runtime: {
       hasTerminalsUnder: async () => false,
       releaseSessionsUnder: async () => ({ released: [], busy: [] }),
+      measureDirectory: async () => ({ bytes: 0, lastModifiedAt: null }),
     },
     agent: {
       supportsWorktreeCwd: async () => true,
@@ -360,8 +358,10 @@ function createServiceHarness(projectRoot: string, worktreeRoot: string, cwd: st
       queryCommandResult,
     },
   };
+  const { worktrees: service, inventory } = createManagedWorktreeServices(ports);
   return {
-    service: createManagedWorktreeService(ports),
+    service,
+    inventory,
     ports,
     reserveCreatedTask,
     releaseReservedTask,
@@ -383,8 +383,11 @@ function newTaskEnvelope(commandId = "cmd-1"): CommandEnvelope {
 }
 
 describe("managed worktree service", () => {
-  it("exposes the managed-worktrees channel contract", () => {
+  it("exposes the managed-worktrees and inventory channel contracts", () => {
     expect(IManagedWorktreeService.channelName).toBe(ServiceChannels.ManagedWorktrees);
+    expect(IManagedWorktreeInventoryService.channelName).toBe(
+      ServiceChannels.ManagedWorktreeInventory,
+    );
     const harness = createServiceHarness(
       "/projects/repo",
       join("/data", ".kayingcode", "worktrees", "3f2a", "repo"),
@@ -397,17 +400,23 @@ describe("managed worktree service", () => {
       "continueWithoutWorktree",
       "dismissCreation",
       "listCreations",
-      "listWorktrees",
-      "removeWorktree",
-      "pruneWorktrees",
       "listStartRefs",
       "isWorktreeAvailable",
       "supportsWorktreeCwd",
     ] as const) {
       expect(typeof harness.service[method]).toBe("function");
     }
+    for (const method of [
+      "listWorktrees",
+      "measureWorktree",
+      "removeWorktree",
+      "pruneWorktrees",
+    ] as const) {
+      expect(typeof harness.inventory[method]).toBe("function");
+    }
     expect(typeof harness.service.onDidChangeCreations).toBe("function");
     expect(typeof harness.service.onDidSettleCreation).toBe("function");
+    expect(typeof harness.inventory.onDidChangeWorktrees).toBe("function");
   });
 
   it("creates a worktree, reserves the placement, then recovers a failed session", async () => {
@@ -494,7 +503,10 @@ describe("managed worktree service", () => {
     const projectRoot = repo;
     const worktreeRoot = join(root, ".kayingcode", "worktrees", "3f2a", "repo");
     const harness = createServiceHarness(projectRoot, worktreeRoot, worktreeRoot);
-    const service = createManagedWorktreeService({ ...harness.ports, git: worktrees });
+    const { worktrees: service } = createManagedWorktreeServices({
+      ...harness.ports,
+      git: worktrees,
+    });
 
     const created = await worktrees.create({ sourcePath: repo });
     if (!created.ok) throw new Error("worktree create failed");
@@ -509,9 +521,12 @@ describe("managed worktree service", () => {
 });
 
 describe("worktree assembly wiring", () => {
-  it("registers the service and shares the removal gate in node.ts", async () => {
+  it("registers the services and shares the removal gate in node.ts", async () => {
     const source = await readFile(new URL("../src/node.ts", import.meta.url), "utf8");
-    expect(source).toContain(".register(IManagedWorktreeService, managedWorktreeService)");
+    expect(source).toContain(".register(IManagedWorktreeService, managedWorktrees.worktrees)");
+    expect(source).toContain(
+      ".register(IManagedWorktreeInventoryService, managedWorktrees.inventory)",
+    );
     expect(source).toContain("isCwdBlocked: (cwd) => worktreeRemovalGate.isRemoving(cwd)");
     expect(source).toContain("runSessionOperation: (target, operation)");
     expect(source).toContain("[HOST_WORKTREE_COMMAND]: true");

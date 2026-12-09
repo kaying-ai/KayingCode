@@ -1393,6 +1393,7 @@ function SubagentStatusSection({
             subagent,
           });
           const canOpenSubagentSession = Boolean(request && onOpenSubagentSession);
+          const parked = (subagent as { parked?: boolean }).parked === true;
           return (
             <li
               key={subagent.childSessionId}
@@ -1403,6 +1404,7 @@ function SubagentStatusSection({
               }
               data-background-task-kind="agent"
               data-child-session-id={subagent.childSessionId}
+              data-subagent-status={parked ? "parked" : subagent.status}
               data-work-id={subagent.controlWorkId}
               data-work-status="running"
               className={cn(
@@ -1436,6 +1438,14 @@ function SubagentStatusSection({
                       intl.formatMessage,
                     )}
                   </span>
+                  {parked ? (
+                    <span
+                      data-testid="v4-running-subagent-parked"
+                      className="text-ui-sm text-[var(--color-foreground-subtle)]"
+                    >
+                      {intl.formatMessage({ id: "subagentDirectory.status.parked" })}
+                    </span>
+                  ) : null}
                   {subagent.controlWorkId && subagent.cancellable !== false ? (
                     <RunningWorkCancelButton
                       workId={subagent.controlWorkId}

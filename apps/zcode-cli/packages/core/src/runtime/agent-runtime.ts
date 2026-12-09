@@ -321,6 +321,7 @@ export class AgentRuntime {
       deps.getAgentDefinitions ??
         createAgentDefinitionsReader(this.config.subagents?.profiles ?? [], {
           builtInModelSelectionOverrides: this.config.subagents?.builtInModelSelectionOverrides,
+          builtInModelInheritParent: this.config.subagents?.builtInModelInheritParent,
         }),
       deps.loadAgentDefinitions,
     );
@@ -447,6 +448,18 @@ export class AgentRuntime {
 
   get shutdownSignal(): AbortSignal {
     return this.shutdownController.signal;
+  }
+
+  /** 观察原有后台所有者的完成事件；是否空闲仍只由 hasResidencyBlockingWork 判定。 */
+  onResidencyWorkChanged(notify: () => void): () => void {
+    this.workChanged.add(notify);
+    const removeTaskListener = this.runtimeTaskRegistry.subscribe?.(notify);
+    const removeEventListener = this.subscribeEvents({ onSessionEvent: notify });
+    return () => {
+      this.workChanged.delete(notify);
+      removeTaskListener?.();
+      removeEventListener();
+    };
   }
 
   /** child 不再接收执行，但既有后台工作可以自然结束；释放完成后 owner 才能移除引用。 */
@@ -598,6 +611,7 @@ export interface AgentRuntime {
     input: string,
     options?: {
       goalSummaryTargetID?: string;
+      goalBefore?: SessionGoal | null;
       traceContext?: TraceContext;
       intent?: TurnInputIntentMetadata;
     },
@@ -623,6 +637,11 @@ export interface AgentRuntime {
   hasActiveOrQueuedTurnWork(): boolean;
   /** Session 常驻池使用的后台 Bash/Agent/Workflow running 权威事实。 */
   hasRunningBackgroundTasks(): boolean;
+  /**
+   * 本 runtime 实例的登记表里是否有该任务的记录，任何状态都算有（冷恢复失败后写回的占位快照不算）。
+   * 子代理目录查询用它判断「父会话当前 runtime 有没有这个任务的活事实」（见 runtime/methods/background.ts）。
+   */
+  hasRuntimeTask(taskId: string): boolean;
   /**
    * Session 常驻池唯一消费的 runtime owned-work 聚合事实。
    * 包含前台/队列、registry background task、detached sidecar 和 memory work。

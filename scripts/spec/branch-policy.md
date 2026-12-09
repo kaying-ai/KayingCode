@@ -2,7 +2,7 @@
 
 - GitHub 的 `kaying-ai/KayingCode` 负责产品 PR、集成和发布。`main` 是产品默认分支，改动经 PR 审查和源码校验后合入。功能、修复和文档使用简短、可读的主题分支名，例如 `project-drag`、`fix/session-reconnect`，合并后清理。外部贡献者可从 fork 提交 PR。
 - `zcode-main` 是官方 ZCode `main` 的镜像。维护者从 `https://github.com/zai-org/ZCode.git` 获取 `upstream/main`，将该 ref 原样快进推送至 GitHub 的 `zcode-main`，并对比两端 SHA。出现分叉时保留目标并排查。产品 PR 一律以产品 `main` 为目标。
-- 上游采纳从产品 `main` 开短期适配分支，按模块比较 `UPSTREAM_BASE.json.commit` 到 `upstream/main` 的变化。全部差异经审阅和验证后才更新采纳基线。两条长期分支各自保留历史。缺少固定上游对象时从官方远端获取。
+- 上游采纳从产品 `main` 开短期适配分支，按模块比较 `UPSTREAM_BASE.json.commit` 到 `upstream/main` 的变化。采纳坚持“非游戏类扩展以上游为准、聚焦游戏 Agent 一体化并复用上游通用机制与 UI/UX、减少重复建设并以低侵入方式扩展上游缺失能力”的原则；全部差异经审阅和验证后才更新采纳基线。两条长期分支各自保留历史。缺少固定上游对象时从官方远端获取。
 
 ## 发布
 

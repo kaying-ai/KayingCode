@@ -26,10 +26,11 @@ export function handleSourceSettingsServicePortMessage(event: MessageEvent): boo
   }
   const connection = createMessagePortServiceConnection(port, {
     // Source settings Host 只转发配置面；声明这些能力后 renderer 才能拿到
-    // source-server-workspace / output-style 代理，否则首次 RPC 会失败关闭。
+    // source-server-workspace / output-style / managed-worktree-inventory 代理，否则首次 RPC 会失败关闭。
     sourceServerWorkspaceService: true,
     outputStyleService: true,
     botsService: true,
+    managedWorktreeInventoryService: true,
   });
   const release = registerSourceSettingsServices({
     sourceServerId,

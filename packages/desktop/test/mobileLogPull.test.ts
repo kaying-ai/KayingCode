@@ -1,5 +1,7 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@arms/rum-electron", () => ({ default: {} }));
 import type { WebRemoteControlMobileLogPullRequestPayload } from "@zcode/shared";
 import {
   createMobileLogPullCoordinator,

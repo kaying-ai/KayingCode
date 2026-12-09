@@ -49,6 +49,7 @@ import type {
 } from "./rendererActionTrace.js";
 import type { RendererHeapSample } from "./validation.js";
 import type { BrowserViewportSize } from "./browser-use/command-metadata.js";
+import type { BrowserUseExtensionBrowser } from "./browser-use/backend.js";
 import type {
   PostUpdateReleaseNotesPayload,
   UpdateCheckResultPayload,
@@ -469,6 +470,28 @@ export interface ChromeBrowserDataImportOptions {
   allowElevatedChromeDecryption?: boolean;
 }
 
+/** Chrome 扩展连接器状态：只含设置页展示所需的非敏感信息。 */
+export interface ChromeExtensionBridgeStatus {
+  /** 本机桥接端口是否在监听；候选端口全部被占用时为 false。 */
+  listening: boolean;
+  /** 用户在浏览器扩展页加载未打包扩展时选择的目录（KayingCode 数据目录下的稳定副本）。 */
+  extensionDirectory: string;
+  /** 已完成握手的 Chrome 实例（一个 Chrome 用户资料对应一个）。 */
+  browsers: Array<{ name: string; browserVersion?: string; extensionVersion: string }>;
+}
+
+export interface ChromeExtensionDirectoryOpenResult {
+  success: boolean;
+  directory?: string;
+  error?: string;
+}
+
+/** opened：已在该浏览器中打开扩展页；copied：地址已写入剪贴板，需用户粘贴到浏览器地址栏。 */
+export interface BrowserExtensionsPageOpenResult {
+  result: "opened" | "copied";
+  url: string;
+}
+
 /** Chrome 浏览器数据导入只返回数量和状态；Cookie/LocalStorage 值和解密材料不得跨进程。 */
 export interface ChromeBrowserDataImportResult {
   success: boolean;
@@ -526,6 +549,11 @@ export interface DesktopCloseToTrayCapability {
 
 export interface DesktopWindowChromeState {
   isMaximized: boolean;
+  /**
+   * Linux 窗口正在被拖动或缩放（最后一次 resize / move 之后 400ms 内）。外壳只在这期间加 clip-path 兜底圆角，
+   * 静止时不加，免得外壳成为层叠上下文、盖住 Composer。其他平台恒为 false。
+   */
+  isTransforming?: boolean;
   /** 本机 macOS 主版本；非 macOS 或无法解析时为 null。 */
   macOSMajorVersion?: number | null;
   supportsNativeRoundedCorners: boolean;
@@ -1202,6 +1230,12 @@ export interface IPlatformService {
   /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权。 */
   browserViewLoadUrl?(payload: { webContentsId: number; url: string }): Promise<void>;
 
+  /**
+   * main 验签后把预览地址还原为源 HTML 的 file URL；伪造、非预览地址或非 HTML 为 null。
+   * 页面能改写自己的地址，外部打开、设计写回等特权动作只能用这个结果，不能用 browserPreviewSourceUrl。
+   */
+  resolveBrowserPreviewSource?(url: string): Promise<string | null>;
+
   /** `<webview>` guest 上报；active=true 表示 agent 无 tabId 命令优先读取当前可见页。 */
   browserViewAttachGuest?(payload: {
     key: string;
@@ -1251,6 +1285,22 @@ export interface IPlatformService {
     mode: "cache" | "all",
     target?: EmbeddedBrowserDataClearTarget,
   ): Promise<EmbeddedBrowserDataClearResult>;
+
+  /** Chrome 扩展连接器状态；仅桌面端提供。 */
+  getChromeExtensionBridgeStatus?(): Promise<ChromeExtensionBridgeStatus>;
+
+  /** Chrome 扩展连接/断开时推送最新状态，返回 disposer。 */
+  onChromeExtensionBridgeStatusChanged?(
+    callback: (status: ChromeExtensionBridgeStatus) => void,
+  ): () => void;
+
+  /** 把随包扩展同步到稳定目录并在系统文件管理器中打开，供用户在 Chrome 中加载。 */
+  openChromeExtensionDirectory?(): Promise<ChromeExtensionDirectoryOpenResult>;
+
+  /** 打开所选浏览器的扩展页（chrome://extensions 等）；仅桌面端提供。 */
+  openBrowserExtensionsPage?(
+    browser: BrowserUseExtensionBrowser,
+  ): Promise<BrowserExtensionsPageOpenResult>;
 
   /** 注册新版本已下载完毕的回调，参数为新版本号，返回 disposer */
   onUpdateReady(callback: (version: string) => void): () => void;
@@ -1341,6 +1391,9 @@ export interface IPlatformService {
 
   /** 同步桌面标题栏亮/暗色，驱动原生窗口控制按钮配色 */
   setTitleBarTheme(theme: DesktopTitleBarTheme): Promise<void>;
+
+  /** 监听外部文件打开请求（拖放或系统“打开方式”带入的附件路径）。 */
+  onOpenAttachmentPaths?(callback: (paths: string[]) => void): () => void;
 
   /** 获取当前设备的稳定标识符
    *

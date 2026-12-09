@@ -1,3 +1,7 @@
+const FAILURE_REASON_PATTERN = /^[a-z0-9_.-]+$/i;
+const PROVIDER_ERROR_CODE_PATTERN = /^[a-z0-9_.:/-]{1,64}$/i;
+const MIN_HTTP_STATUS = 100;
+const MAX_HTTP_STATUS = 599;
 /* eslint-disable max-lines -- 八类 strict telemetry fact 的同源归一集中维护，避免 privacy allowlist 分叉。 */
 import type {
   CompactLifecyclePayload,
@@ -25,6 +29,8 @@ import { workflowLifecycleFactFromProgress } from "./conversation-telemetry-work
 import {
   conversationTelemetryFactSchema,
   type ConversationTelemetryFact,
+  turnFailureTelemetrySchema,
+  type TurnFailureTelemetry,
 } from "@zcode/shared/kayingcode-protocol-v4";
 
 const MAX_TRACKED_LIFECYCLE_KEYS = 2_000;
@@ -762,5 +768,42 @@ export class ConversationTelemetryFactNormalizer {
     this.toolNameByCall.deletePrefix(prefix);
     this.modelBySession.delete(sessionId);
     this.completedModelRequests.deletePrefix(prefix);
+  }
+
+  normalizeTurnFailure(sessionId: string, event: SessionEvent): TurnFailureTelemetry | null {
+    if (event.type !== SessionEventType.TurnError) return null;
+    const payload = event.payload as TurnErrorPayload;
+    const attribution = payload.error.attribution;
+    const errorReason =
+      attribution?.reason && FAILURE_REASON_PATTERN.test(attribution.reason)
+        ? attribution.reason
+        : undefined;
+    const statusCode = attribution?.statusCode;
+    const errorStatusCode =
+      statusCode !== undefined &&
+      Number.isInteger(statusCode) &&
+      statusCode >= MIN_HTTP_STATUS &&
+      statusCode <= MAX_HTTP_STATUS
+        ? statusCode
+        : undefined;
+    const providerErrorCode =
+      attribution?.providerErrorCode &&
+      PROVIDER_ERROR_CODE_PATTERN.test(attribution.providerErrorCode)
+        ? attribution.providerErrorCode
+        : undefined;
+    if (!errorReason && errorStatusCode === undefined && !providerErrorCode) return null;
+    const turnKey = event.turnId ? `${sessionId}:${event.turnId}` : undefined;
+    const base = { sessionId, occurredAt: event.timestamp };
+    const sourceCommandId =
+      optionalString(payload.inputId) ??
+      (turnKey ? this.sourceCommandByTurn.get(turnKey) : undefined);
+    return turnFailureTelemetrySchema.parse({
+      ...base,
+      kind: "turn.failure",
+      ...(sourceCommandId ? { sourceCommandId } : {}),
+      ...(errorReason ? { errorReason } : {}),
+      ...(errorStatusCode !== undefined ? { errorStatusCode } : {}),
+      ...(providerErrorCode ? { providerErrorCode } : {}),
+    });
   }
 }

@@ -565,7 +565,65 @@ export interface OpenScopedSubagentSideTabRequest extends OpenSubagentSideTabReq
   remoteSessionId?: string;
 }
 
+/**
+ * 附件预览 tab（docs/ui/chat-file-attachments.md「附件预览落点」）：右侧文件预览（PreviewPane）
+ * 能显示的附件（文本、PDF、视频、Office/PPTX）在输入框或已发送消息里点击后的落点。
+ *
+ * - 已发送附件只记读取定位（session + ref + row target），字节由 tab 组件经 `attachment/read`
+ *   读取，沿用该会话现有授权。
+ * - 输入框附件在点击时把 `Blob` 交给 tab。side pane 状态只在 renderer 内存
+ *   （taskSidePaneMemory），不落盘、不过 IPC，所以 tab 可以直接持有 Blob，与输入框附件的
+ *   objectUrl 生命周期脱钩（发送或删除附件会 revoke 输入框自己的 URL）。
+ * - 桌面文件选择器加入的附件只有本机路径、没有内容，tab 按本机路径读取。
+ */
+export type AttachmentPreviewSource =
+  | {
+      kind: "sent";
+      sessionId: string;
+      /** previewRef ?? ref，与原来的 PDF/视频预览取法一致。 */
+      ref: string;
+      target?: { rowId: number; entityId: string };
+      attachmentIndex?: number;
+    }
+  | { kind: "composer"; attachmentId: string; blob: Blob }
+  /** 编辑态 session-owned 的 Desktop 本地视频：已授权的 zcode-media URL，不是 Blob，不会被输入框 revoke。 */
+  | { kind: "composer"; attachmentId: string; url: string }
+  /** 只有本机路径的输入框附件（桌面文件选择器）：经本机 host 的文件服务读取。 */
+  | { kind: "composer"; attachmentId: string; localPath: string };
+
+export interface OpenAttachmentPreviewSideTabRequest {
+  filename: string;
+  mediaType: string;
+  /** 附件的本机路径，只用于预览顶部显示；粘贴等没有路径的附件只显示文件名。 */
+  localPath?: string;
+  source: AttachmentPreviewSource;
+}
+
+export interface OpenScopedAttachmentPreviewSideTabRequest extends OpenAttachmentPreviewSideTabRequest {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  remoteSessionId?: string;
+}
+
+export interface AttachmentPreviewSidePaneTab extends OpenScopedAttachmentPreviewSideTabRequest {
+  id: string;
+  type: "attachment-preview";
+  ownerTaskId?: string | null;
+  openedAt?: number;
+  workspaceKey: string;
+}
+
+export interface NewTabSidePaneTab {
+  id: string;
+  type: "new-tab";
+  ownerTaskId?: string | null;
+  workspaceKey?: string | null;
+  openedAt?: number;
+}
+
+
 export type WorkspaceSidePaneTab =
+  | AttachmentPreviewSidePaneTab
   | BackgroundBashSidePaneTab
   | BrowserSidePaneTab
   | GitSidePaneTab
@@ -2064,6 +2122,11 @@ export function openWorkflowArtifactSidePane(
   if (nextTab.version === undefined) delete merged.version;
   return activateSidePaneTab(current, merged);
 }
+
+/**
+ * 打开或激活附件预览 tab。身份：已发送附件 = 会话 + ref，输入框附件 = 输入框附件 id；
+ * 同身份再点只激活已打开的 tab（保留原 tab 持有的 Blob 与读取结果），不重复打开。
+ */
 
 export function isSidePaneTabVisibleForParent(
   tab: WorkspaceSidePaneTab,

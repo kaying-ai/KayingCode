@@ -7,7 +7,8 @@ import {
   WORKTREE_REMOVING_ERROR,
   createWorktreeRemovalGate,
 } from "../src/managed-worktree-tasks/removal-gate.js";
-import { createWorktreeRemoval } from "../src/managed-worktree-tasks/removal.js";
+import { checkWorktreeRemoval } from "../src/managed-worktree-tasks/removal.js";
+import { createManagedWorktreeServices } from "../src/managed-worktree-tasks/service.js";
 import {
   KAYINGCODE_WORKTREE_RELEASE_FAILED_CODE,
   KayingCodeWorktreeReleaseFailedError,
@@ -44,9 +45,24 @@ function createHarness(
   });
   const gate = createWorktreeRemovalGate();
   const ports: ManagedWorktreeServicePorts = {
-    isLocalHost: true,
     repository: async () => ({
-      readTree: () => ({ projects: [], tasks: [] }),
+      readTree: () => ({
+        projects: [
+          {
+            id: PROJECT_ID,
+            hostId: "local",
+            name: "repo",
+            nameOverridden: false,
+            roots: [{ rootPath: SOURCE, position: 0, isPrimary: true }],
+            position: 0,
+            pinned: false,
+            deleted: false,
+            createdAt: 0,
+            updatedAt: 0,
+          },
+        ],
+        tasks: [],
+      }),
       resolveSessionDirectories: () => ({
         workspacePath: SOURCE,
         additionalDirectories: [],
@@ -62,7 +78,7 @@ function createHarness(
       releaseReservedTask: () => "absent",
     }),
     git: {
-      list: async () => ({ sourceRoot: null, worktrees: [] }),
+      scan: async () => [],
       create: async () => ({ ok: false, error: { code: "git-failed" } }),
       remove,
       prune: async () => {},
@@ -72,11 +88,13 @@ function createHarness(
         options.manageNotFound
           ? null
           : { worktreeRoot: WORKTREE, sourceRoot: options.managedSourceRoot ?? SOURCE },
+      resolveOrphanWorktree: async () => null,
     },
     removalGate: gate,
     runtime: {
       hasTerminalsUnder: async () => options.terminals ?? false,
       releaseSessionsUnder,
+      measureDirectory: async () => ({ bytes: 0, lastModifiedAt: null }),
     },
     agent: {
       supportsWorktreeCwd: async () => true,
@@ -85,15 +103,8 @@ function createHarness(
     },
     afterChange,
   };
-  const removal = createWorktreeRemoval({
-    ports,
-    requireProject: async (projectId) => ({
-      id: projectId,
-      roots: [{ rootPath: SOURCE }],
-    }),
-    isCreatingAt: () => options.creating ?? false,
-  });
-  return { removal, gate, ports, remove, afterChange, releaseSessionsUnder };
+  const { worktrees: service, inventory } = createManagedWorktreeServices(ports);
+  return { service, inventory, gate, ports, remove, afterChange, releaseSessionsUnder };
 }
 
 describe("worktree removal gate", () => {
@@ -171,39 +182,31 @@ describe("worktree removal gate", () => {
 });
 
 describe("removeWorktree", () => {
-  it("rejects paths that are not managed worktrees of the project", async () => {
+  it("rejects paths that are not managed worktrees", async () => {
     const missing = createHarness({ manageNotFound: true });
-    await expect(
-      missing.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "not-managed" } });
+    await expect(missing.inventory.removeWorktree({ path: WORKTREE })).resolves.toEqual({
+      ok: false,
+      error: { code: "not-managed" },
+    });
     expect(missing.remove).not.toHaveBeenCalled();
-
-    const foreign = createHarness({ managedSourceRoot: "/elsewhere" });
-    await expect(
-      foreign.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "not-managed" } });
   });
 
-  it("rejects while a creation is in flight as well as a concurrent removal", async () => {
-    const creating = createHarness({ creating: true });
-    await expect(
-      creating.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "worktree-in-use", detail: "creating" } });
-    expect(creating.remove).not.toHaveBeenCalled();
-
+  it("rejects while a concurrent removal is in flight", async () => {
     const harness = createHarness();
     harness.gate.acquire(WORKTREE);
-    await expect(
-      harness.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "worktree-in-use", detail: "removing" } });
+    await expect(harness.inventory.removeWorktree({ path: WORKTREE })).resolves.toEqual({
+      ok: false,
+      error: { code: "worktree-in-use", detail: "removing" },
+    });
     harness.gate.release(WORKTREE);
   });
 
   it("rejects dirty worktrees before releasing CLI sessions", async () => {
     const harness = createHarness({ dirty: true });
-    await expect(
-      harness.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "worktree-dirty" } });
+    await expect(harness.inventory.removeWorktree({ path: WORKTREE })).resolves.toEqual({
+      ok: false,
+      error: { code: "worktree-dirty" },
+    });
     expect(harness.releaseSessionsUnder).not.toHaveBeenCalled();
     expect(harness.remove).not.toHaveBeenCalled();
     // 拒绝后租约必须释放，后续删除仍可取得。
@@ -213,43 +216,43 @@ describe("removeWorktree", () => {
 
   it("treats an unreadable git status as a git failure", async () => {
     const harness = createHarness({ dirty: null });
-    await expect(
-      harness.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "git-failed" } });
+    await expect(harness.inventory.removeWorktree({ path: WORKTREE })).resolves.toEqual({
+      ok: false,
+      error: { code: "git-failed" },
+    });
   });
 
   it("rejects terminals and running CLI sessions under the worktree", async () => {
     const terminal = createHarness({ terminals: true });
-    await expect(
-      terminal.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "worktree-in-use", detail: "terminal" } });
+    await expect(terminal.inventory.removeWorktree({ path: WORKTREE })).resolves.toEqual({
+      ok: false,
+      error: { code: "worktree-in-use", detail: "terminal" },
+    });
 
     const busy = createHarness({ cli: { released: [], busy: ["s1"] } });
-    await expect(
-      busy.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: false, error: { code: "worktree-in-use", detail: "running" } });
+    await expect(busy.inventory.removeWorktree({ path: WORKTREE })).resolves.toEqual({
+      ok: false,
+      error: { code: "worktree-in-use", detail: "running" },
+    });
     expect(busy.remove).not.toHaveBeenCalled();
   });
 
-  it("refuses a forced removal that would drop task rows or live CLI sessions", async () => {
+  it("refuses a forced removal that would drop unconfirmed task rows or live CLI sessions", async () => {
     const forcedTasks = createHarness({ tasks: [taskRow("t1")] });
     await expect(
-      forcedTasks.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE, force: true }),
+      forcedTasks.inventory.removeWorktree({ path: WORKTREE, force: true }),
     ).resolves.toEqual({ ok: false, error: { code: "worktree-in-use", detail: "tasks" } });
 
     const forcedSessions = createHarness({ cli: { released: ["s1"], busy: [] } });
     await expect(
-      forcedSessions.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE, force: true }),
+      forcedSessions.inventory.removeWorktree({ path: WORKTREE, force: true }),
     ).resolves.toEqual({ ok: false, error: { code: "worktree-in-use", detail: "tasks" } });
     expect(forcedSessions.remove).not.toHaveBeenCalled();
   });
 
   it("surfaces CLI release failures without deleting the directory", async () => {
     const harness = createHarness({ cliThrows: true });
-    const result = await harness.removal.removeWorktree({
-      projectId: PROJECT_ID,
-      path: WORKTREE,
-    });
+    const result = await harness.inventory.removeWorktree({ path: WORKTREE });
     expect(result.ok).toBe(false);
     expect(result.ok ? null : result.error.code).toBe("session-close-failed");
     expect(harness.remove).not.toHaveBeenCalled();
@@ -257,25 +260,28 @@ describe("removeWorktree", () => {
 
   it("removes the worktree after all checks and publishes the change", async () => {
     const harness = createHarness();
-    await expect(
-      harness.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: true });
-    expect(harness.releaseSessionsUnder).toHaveBeenCalledWith({
-      workspacePath: SOURCE,
-      directory: WORKTREE,
+    await expect(harness.inventory.removeWorktree({ path: WORKTREE })).resolves.toEqual({
+      ok: true,
     });
-    expect(harness.remove).toHaveBeenCalledWith({ path: WORKTREE });
-    expect(harness.afterChange).toHaveBeenCalledTimes(1);
-    expect(harness.gate.isRemoving(WORKTREE)).toBe(false);
+    expect(harness.releaseSessionsUnder).toHaveBeenCalledWith(WORKTREE);
+    await vi.waitFor(() => {
+      expect(harness.remove).toHaveBeenCalledWith({
+        path: WORKTREE,
+        expectedSourceMissing: false,
+      });
+      expect(harness.afterChange).toHaveBeenCalledTimes(1);
+      expect(harness.gate.isRemoving(WORKTREE)).toBe(false);
+    });
   });
 
   it("deletes after the CLI releases every resident session without reporting busy", async () => {
     const harness = createHarness({ cli: { released: ["s1", "s2"], busy: [] } });
-    await expect(
-      harness.removal.removeWorktree({ projectId: PROJECT_ID, path: WORKTREE }),
-    ).resolves.toEqual({ ok: true });
-    expect(harness.remove).toHaveBeenCalledWith({ path: WORKTREE });
-    expect(harness.afterChange).toHaveBeenCalledTimes(1);
+    const check = await checkWorktreeRemoval(
+      harness.ports,
+      { worktreeRoot: WORKTREE, queueKey: SOURCE, sourceMissing: false, leftover: false },
+      false,
+    );
+    expect(check).toEqual({ ok: true, releasedSessionIds: ["s1", "s2"] });
   });
 });
 

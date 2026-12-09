@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@arms/rum-electron", () => ({ default: {} }));
 import {
   createMobileLogSink,
   sanitizeMobileLogPathSegment,
