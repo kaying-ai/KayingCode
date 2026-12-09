@@ -74,43 +74,87 @@ async function patchMakerPushPolicy(bundlePath) {
     if (!pattern.test(text)) throw new Error(`Maker push policy patch could not find ${label}`);
     return text.replace(pattern, replacement);
   };
-  const pushFunction =
-    /\nasync function pushMakerProject\(options\d*\) \{[\s\S]*?(?=\n(?:async )?function \w+\()/;
-  if (!pushFunction.test(source)) throw new Error("Maker push function missing");
-  source = source.replace(pushFunction, (body) => {
-    // 保留上游重试与云端修复，只替换会引入远端文件的路径。
-    body = requiredReplace(
-      body,
-      /\n {2}const remoteSyncStatus = await inspectMakerRemoteSyncStatus\(cwd\);[\s\S]*?\n {2}const statusBefore/,
-      `\n  // ${makerPushPolicyMarker}: local plugin files remain authoritative.\n  const statusBefore`,
+
+  const patchFormattedPush = (text) => {
+    const pushFunction =
+      /\nasync function pushMakerProject\(options\d*\) \{[\s\S]*?(?=\n(?:async )?function \w+\()/;
+    if (!pushFunction.test(text)) throw new Error("Maker push function missing");
+    return text.replace(pushFunction, (body) => {
+      // 保留上游重试与云端修复，只替换会引入远端文件的路径。
+      body = requiredReplace(
+        body,
+        /\n {2}const remoteSyncStatus = await inspectMakerRemoteSyncStatus\(cwd\);[\s\S]*?\n {2}const statusBefore/,
+        `\n  // ${makerPushPolicyMarker}: local plugin files remain authoritative.\n  const statusBefore`,
+        "remote sync preflight",
+      );
+      body = requiredReplace(
+        body,
+        /\n {2}if \(remoteSyncStatus.status === "diverged"\) \{[\s\S]*?\n {2}\}/,
+        "",
+        "diverged merge",
+      );
+      body = requiredReplace(
+        body,
+        /return gitStepWithTransientRetry\(\["push", "origin", `HEAD:\$\{branch\}`\], \{\n {6}cwd,\n {6}stage: "push",\n {6}onProgress: (options\d*)\.onProgress\n {4}\}\);/,
+        (_match, optionsName) =>
+          `return pushMakerProjectWithHistoryFallback(branch, cwd, ${optionsName}.onProgress);`,
+        "push call",
+      );
+      body = requiredReplace(
+        body,
+        / {4}const mergeFailure = await mergeMakerRemote\(cwd, branch, (options\d*)\.onProgress\);\n {4}if \(mergeFailure\) return failed\(mergeFailure, cloudRepair\);/,
+        (_match, optionsName) =>
+          `    try {\n      await mergeMakerProjectHistoryPreservingLocal(cwd, branch, ${optionsName}.onProgress);\n    } catch (mergeError) {\n      return failed(toMakerGitFailure(mergeError, "merge"), cloudRepair);\n    }`,
+        "cloud repair merge",
+      );
+      // ours 合并会生成新提交，成功回执必须报告最终 HEAD，不能继续返回合并前的 commit。
+      return body.replaceAll(
+        "transientRetries += await push();",
+        'transientRetries += await push();\n    commitHash = (await readGit(["rev-parse", "--short", "HEAD"], cwd)).trim();',
+      );
+    });
+  };
+
+  const patchMinifiedPush = (text) => {
+    let patched = requiredReplace(
+      text,
+      /let remoteSyncStatus=await inspectMakerRemoteSyncStatus\(cwd\);[\s\S]*?(?=let statusBefore=)/,
+      `/* ${makerPushPolicyMarker}: local plugin files remain authoritative. */`,
       "remote sync preflight",
     );
-    body = requiredReplace(
-      body,
-      /\n {2}if \(remoteSyncStatus.status === "diverged"\) \{[\s\S]*?\n {2}\}/,
+    patched = requiredReplace(
+      patched,
+      /if\(remoteSyncStatus\.status==="diverged"\)\{let mergeFailure=await mergeMakerRemote\(cwd,branch,options\d*\.onProgress\);if\(mergeFailure\)return failed\(mergeFailure\);commitHash=\(await readGit\(\["rev-parse","--short","HEAD"\],cwd\)\)\.trim\(\)\}/,
       "",
       "diverged merge",
     );
-    body = requiredReplace(
-      body,
-      /return gitStepWithTransientRetry\(\["push", "origin", `HEAD:\$\{branch\}`\], \{\n {6}cwd,\n {6}stage: "push",\n {6}onProgress: (options\d*)\.onProgress\n {4}\}\);/,
+    patched = requiredReplace(
+      patched,
+      /gitStepWithTransientRetry\(\["push","origin",`HEAD:\$\{branch\}`\],\{cwd,stage:"push",onProgress:(options\d*)\.onProgress\}\)/,
       (_match, optionsName) =>
-        `return pushMakerProjectWithHistoryFallback(branch, cwd, ${optionsName}.onProgress);`,
+        `pushMakerProjectWithHistoryFallback(branch,cwd,${optionsName}.onProgress)`,
       "push call",
     );
-    body = requiredReplace(
-      body,
-      / {4}const mergeFailure = await mergeMakerRemote\(cwd, branch, (options\d*)\.onProgress\);\n {4}if \(mergeFailure\) return failed\(mergeFailure, cloudRepair\);/,
+    patched = requiredReplace(
+      patched,
+      /let mergeFailure=await mergeMakerRemote\(cwd,branch,(options\d*)\.onProgress\);if\(mergeFailure\)return failed\(mergeFailure,cloudRepair\);/,
       (_match, optionsName) =>
-        `    try {\n      await mergeMakerProjectHistoryPreservingLocal(cwd, branch, ${optionsName}.onProgress);\n    } catch (mergeError) {\n      return failed(toMakerGitFailure(mergeError, "merge"), cloudRepair);\n    }`,
+        `try{await mergeMakerProjectHistoryPreservingLocal(cwd,branch,${optionsName}.onProgress)}catch(mergeError){return failed(toMakerGitFailure(mergeError,"merge"),cloudRepair)};`,
       "cloud repair merge",
     );
     // ours 合并会生成新提交，成功回执必须报告最终 HEAD，不能继续返回合并前的 commit。
-    return body.replaceAll(
-      "transientRetries += await push();",
-      'transientRetries += await push();\n    commitHash = (await readGit(["rev-parse", "--short", "HEAD"], cwd)).trim();',
+    return patched.replaceAll(
+      "transientRetries+=await push()",
+      'transientRetries+=await push(),commitHash=(await readGit(["rev-parse","--short","HEAD"],cwd)).trim()',
     );
-  });
+  };
+
+  if (!source.includes("async function pushMakerProject(")) {
+    throw new Error("Maker push function missing");
+  }
+  source = source.includes("\nasync function pushMakerProject(")
+    ? patchFormattedPush(source)
+    : patchMinifiedPush(source);
   const helpers = [
     "",
     "async function mergeMakerProjectHistoryPreservingLocal(cwd, branch, onProgress) {",
@@ -131,7 +175,9 @@ async function patchMakerPushPolicy(bundlePath) {
     "  }",
     "}",
   ].join("\n");
-  source = source.replace(/\nasync function pushMakerProject\(/, (match) => `${helpers}${match}`);
+  const pushStart = source.indexOf("async function pushMakerProject(");
+  if (pushStart === -1) throw new Error("Maker push function missing");
+  source = `${source.slice(0, pushStart)}${helpers}\n${source.slice(pushStart)}`;
   source = requiredReplace(
     source,
     /再用 `taptap-maker git sync --target-dir <项目目录>` 合并并重试原提交\/构建操作/,

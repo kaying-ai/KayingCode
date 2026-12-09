@@ -1,3 +1,26 @@
+## <small>1.24.16 (2026-11-30)</small>
+
+### Features
+
+* maker: Git 历史支持自动同步折叠与折线流线 (#1024) (3505c49)
+
+### Bug Fixes
+
+* signer: sign multipart uploads with the native signer (#1026) (9768656)
+
+### CI
+
+* release: build the Intel signer on macos-15-intel (#1027) (e6d374d)
+
+## <small>1.24.15 (2026-11-27)</small>
+
+### Features
+
+* maker: 展示并更新本地预览 Runtime 版本，新增 UI 动效实验室、家具动画与项目检查
+* maker-canvas: 上架官方美术模板，完善 UI 编辑器、多选拖拽、媒体卡片与预览
+* canvas/ui-split: 支持分阶段 3D 生成、参考图、UI 拆分与流程预览素材
+* maker: 增强多项目 MCP 稳定性、模型回退与 Git 历史视图
+
 ## <small>1.24.14 (2026-09-09)</small>
 
 ### Bug Fixes
