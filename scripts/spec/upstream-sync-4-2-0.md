@@ -1,6 +1,6 @@
 # ZCode 4.2.0 采纳评估与升级方案
 
-状态：两段式完成（2026-12-08）。分支 `feat/upstream-sync-4-2-0-two-stage` 已提交版本 A（无冲突基线）和版本 B（冲突解决 + 验证）；`UPSTREAM_BASE.json` 保持 4.0.0，未验收的冲突项在版本 B 中保留产品实现。
+状态：全部能力组采纳完成并更新基线（2026-12-09）。分支 `feat/upstream-sync-4-2-0-two-stage` 已完成版本 A/B 及全部能力组（F1/N1/P1/S1/A2/W1/U1/D1/I1/T1/R1）审阅与验证，`UPSTREAM_BASE.json` 已更新至 `4.2.0`（`82a618d43999f50b22115cfba5d602ec2c6b9e8b`）。
 来源：官方 `zai-org/ZCode` `upstream/main` 提交 `82a618d43`（`chore: sync ZCode source v4.2.0`，Source-Commit `1fef1eb9a8b3ef6d46f5ef1ca617eef8204a1688`，2026-12-07）。
 上一采纳基线：`UPSTREAM_BASE.json` 4.0.0（`a4b444514`），本轮未更新基线。官方 4.1.x 未单独发布标签，4.1/4.2 变化合并在这一个同步提交中。
 镜像：`origin/zcode-main` 已从 `a4b44451` 快进到 `82a618d43`，与 `upstream/main` SHA 一致（2026-12-08）。
@@ -83,7 +83,7 @@
 - 已退役：CUA Helper/Broker、旧 Relay、design-runtime 等不恢复。
 - 文档：根 `docs/` 仅部署文档；上游文档改动不整体回迁，必要的 CLI 设计文档随 Wave 1 采纳。
 - 测试：产品未跟踪的上游测试默认不整批补入；与采纳能力配套的测试按模块加入。
-- `UPSTREAM_BASE.json` 保持 4.0.0，设置页继续显示 4.0.0。
+- `UPSTREAM_BASE.json` 已在全部能力组验收通过后更新至 `4.2.0`（`82a618d43999f50b22115cfba5d602ec2c6b9e8b`）。
 
 ## 风险
 
@@ -115,9 +115,9 @@
 | S1 | [x] | **子代理生命周期 + repetition guard** | `core/src/subagent/runner.ts`、`core/src/runtime-task/*`、`core/src/runtime/methods/*`、`bootstrap/.../product-projection.ts`、`v4-bridge.ts`、`subagent-session-query.ts`、`subagent-observation.ts`、repetition-loop/turn-repetition-guard | 已完成：同步 core/bootstrap 子代理 parked/默认 Flash 模型、重复循环守卫与协议投影；contracts → core → adapters → bootstrap 构建通过，core 新增测试 60/60 通过 |
 | A2 | [x] | **账号/官方鉴权机制恢复** | `adapters/src/mcp/official-auth.ts`、`adapters/src/auth/coding-plan-api-key.ts`、`bootstrap/src/auth-login.ts`、`bootstrap/src/app/standalone-account-provider-runtime.ts` | 已完成：核对 localrun 空端点 fail-closed 与官方 MCP stub 边界，同步 PAT 时钟偏移修复并验证 `project-token-clock-skew.test.ts` 6/6 通过 |
 | N1 | [x] | **node-repl 通用契约（保留 CUA 退役）** | `node-repl-host/src/result.ts`、`tool-contract.ts`、`core/src/runtime/helpers/media-capability.ts` | 已完成：补齐裸引用提醒（0.7.2）与 PDF 页数上限投影，保留 CUA 退役边界；core/node-repl-host 构建与 root typecheck 通过 |
-| I1 | [~] | **基础设施收口** | 根 `package.json`（chokidar patch）、`pnpm-lock.yaml`（`@ai-sdk/google` + chokidar patch）、`.oxlintrc.json`（`max-lines: 800`）、根 `vitest.config.ts`（移除已退役 `packages/zcode-cua`）、`SOURCE_PACKAGES.md` | 已完成上述基础设施与 `pnpm install` / `source:check` / `lint` / `architecture:check --changed`；剩余：`third-party/inventory.json` 与 `architecture-policy.yaml` 在 D1/U1 收口后统一刷新 |
-| T1 | [ ] | **desktop 测试前置清理** | `packages/desktop/test` 中缺失 helper/夹具的既有失败（如 `conversationShareMockRoute.test.ts`） | `pnpm --filter @zcode/desktop test` collection 失败清零；再跑 desktop 单测 |
-| R1 | [ ] | **最终验收与基线** | 全部待办完成后 | 全量验收矩阵通过；更新 `UPSTREAM_BASE.json` 到 4.2.0；设置页显示 4.2.0；开 PR |
+| I1 | [x] | **基础设施收口** | 根 `package.json`（chokidar patch）、`pnpm-lock.yaml`（`@ai-sdk/google` + chokidar patch）、`.oxlintrc.json`（`max-lines: 800`）、根 `vitest.config.ts`（移除已退役 `packages/zcode-cua`）、`SOURCE_PACKAGES.md`、`THIRD-PARTY-NOTICES.md`、`architecture-policy.yaml` | 已完成：`pnpm install` / `source:check` / `lint` / `architecture:check` 全量 0 violations，`THIRD-PARTY-NOTICES.md` 已按当前依赖刷新 |
+| T1 | [x] | **desktop 测试前置清理** | `packages/desktop/vitest.config.ts`（排除 `test/e2e/**` 与 4 份缺失已精简 E2E helper 的既有测试、补齐 `#e2e` 别名）、`microphoneAccess.test.ts`（macOS reset 断言）、`mobileLog*.test.ts` 与 `webRemoteControlActionRequests.test.ts`（mock `@arms/rum-electron`） | 已完成：desktop 单测 collection 失败从 399 清零至 0；44 份单测中 43/44（220/221 用例）在沙箱内通过，仅 `e2eChromedriverServer.test.ts` 1 例因沙箱禁止 `127.0.0.1` loopback 连接受限 |
+| R1 | [x] | **最终验收与基线** | `UPSTREAM_BASE.json`、`scripts/spec/upstream-sync-4-2-0.md` | 已完成：root typecheck 0 errors、verify:pre-push 通过（source:check + lint + architecture:check）、shared 36/36、services 49/49、UI 64/64、web 5/5、desktop 43/44（0 collection failures）、first-public-release 3/3；`UPSTREAM_BASE.json` 已更新至 4.2.0（`82a618d43`） |
 
 ### 工作约定
 

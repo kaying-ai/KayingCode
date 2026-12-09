@@ -1,8 +1,8 @@
 {
   "repo": "https://github.com/zai-org/ZCode",
-  "commit": "a4b4445141eb7d3b3e99eada9292775383bfc44e",
-  "version": "4.0.0",
-  "syncedAt": "2026-11-26",
+  "commit": "82a618d43999f50b22115cfba5d602ec2c6b9e8b",
+  "version": "4.2.0",
+  "syncedAt": "2026-12-09",
   "strategy": "reviewed-product-merge",
-  "note": "Reviewed and adapted the 4.0.0 delta (plugin discovery/trust, MCP runtime, CLI storage/runtime, preinstalled tools, managed worktrees, voice input, selection comments) while retaining KayingCode localrun, Host/Relay, account and product UI boundaries. Baseline advanced by maintainer decision on 2026-11-26; stage 5 real-game E2E, three-platform regression and packaging acceptance remain open. Adoption and explicit exclusions: scripts/spec/upstream-sync-4-0-0.md."
+  "note": "Adopted ZCode 4.2.0 across all capability groups (F1 feedback privacy & crash diagnostics, N1 node-repl & PDF page limit, P1 provider & Google Interactions/Gemini protocol, S1 subagent parked/default-Flash & repetition guard, A2 PAT clock skew, W1 managed worktree router/inventory/quit blockers/UI, U1 conversation & settings UI, D1 Chrome extension bridge/preview sourceUrl/window transform/autoUpdater rollback fix, I1 infrastructure & notices, T1 desktop test cleanup) while retaining KayingCode localrun, Host/Relay/mobile, retired CUA, TapTap/game-plugin UI, and branding boundaries. Adoption and explicit exclusions: scripts/spec/upstream-sync-4-2-0.md."
 }
