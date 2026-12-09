@@ -9,6 +9,14 @@
 - 上游技能只在明确来源、许可、接口兼容时同步；KayingCode 原创技能和预览归属逻辑不被上游整包覆盖。
 - 0.0.38 的云端工作区修复诊断与项目 settings 健康规则适配进现有 game-publisher/gameplay-engineer；保留原有工具名、右侧预览和固定运行时。不会导入要求全局升级、独立控制台或另一套预览流程的技能。
 
+## 2026-12-09 接入
+
+- Maker runtime 从 0.0.41 升到 npm 官方 registry latest 0.0.43，Instant Games Open MCP 从 1.24.14 升到 1.24.16，官方插件版本递增到 0.1.3。
+- 0.0.41 → 0.0.43 共 125 个上游提交、300 个文件。主要增量：Git 历史同步折叠与非 main 分支诊断、Maker Console 更名为制造工作台并新增 `maker_open_workbench` / `maker_local_preview` / `maker_workflow_preferences`、Canvas/UI 编辑器与模板能力、媒体模板改为按需从 CDN 下载（首个未缓存模板需要网络）、上游仓库重组将 legacy Open API 隔离到独立目录。
+- 0.0.43 的 `maker.js` 改为压缩 bundle，体积由约 12.97 MB 降到约 11.07 MB；`pushMakerProject` 的 preflight、diverged、push 与云端修复流程保持同一语义。`sync-vendor.mjs` 的发布策略补丁同时支持旧格式与压缩格式，远端快进预检仍被移除，历史推进继续只 fetch 并以 ours 合并保留本地文件；关键锚点缺失时同步仍直接失败。
+- Open MCP 1.24.16 的工具集合与 1.24.14 相同；`proxy.js` 仅版本标识变化，`server.js` 是自包含 bundle，新增依赖已内联，不需要给插件补依赖。H5 上传错误现在附带官方 TapTap CLI 迁移指引，广告接入 Resource 文案同步上游调整；Maker 工程发布、预览与转写入口不变。
+- 仅同步已分发的 runtime bundle，不整包导入上游 skills/docs；官方插件身份、右侧预览、转写归属与固定运行时边界继续沿用。tarball 与 integrity 已按官方 registry 固定；同步时 npmmirror 尚未提供 maker 0.0.43，因此 lock 使用官方 registry URL。
+
 ## 2026-11-16 接入
 
 - Maker runtime 从 0.0.38 升到 npm latest 0.0.41，Instant Games Open MCP 继续固定在 1.24.14，官方插件版本递增到 0.1.2。

@@ -14,10 +14,60 @@ const vendor = join(root, "vendor/instant-games-open-mcp");
 const bundle = () => readFile(join(vendor, "dist/maker.js"), "utf8");
 
 function functionSource(source: string, name: string) {
-  const start = source.indexOf(`\nasync function ${name}(`);
-  assert.ok(start >= 0, `${name} is missing from the distributed runtime`);
-  const next = /\n(?:async )?function \w+\(/.exec(source.slice(start + 1));
-  return source.slice(start, next ? start + 1 + next.index : undefined);
+  const match = new RegExp(`(?:async\\s+)?function\\s+${name}\\s*\\(`).exec(source);
+  assert.ok(match, `${name} is missing from the distributed runtime`);
+  const start = match.index;
+  const braceStart = source.indexOf("{", start);
+  const modes: Array<{ type: "code" | "template"; braces: number }> = [
+    { type: "code", braces: 0 },
+  ];
+  for (let i = braceStart; i < source.length; i += 1) {
+    const top = modes[modes.length - 1];
+    const ch = source[i];
+    const next = source[i + 1];
+    if (top.type === "template") {
+      if (ch === "\\") i += 1;
+      else if (ch === "`") modes.pop();
+      else if (ch === "$" && next === "{") {
+        modes.push({ type: "code", braces: 0 });
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      const end = source.indexOf("\n", i);
+      i = end === -1 ? source.length : end;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      const end = source.indexOf("*/", i + 2);
+      i = end === -1 ? source.length : end + 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      i += 1;
+      while (i < source.length) {
+        if (source[i] === "\\") i += 2;
+        else if (source[i] === ch) break;
+        else i += 1;
+      }
+      continue;
+    }
+    if (ch === "`") {
+      modes.push({ type: "template" });
+      continue;
+    }
+    if (ch === "{") top.braces += 1;
+    else if (ch === "}") {
+      if (top.braces === 0 && modes.length > 1) {
+        modes.pop();
+      } else {
+        top.braces -= 1;
+        if (top.braces === 0 && modes.length === 1) return source.slice(start, i + 1);
+      }
+    }
+  }
+  assert.fail(`${name} is unbalanced in the distributed runtime`);
 }
 
 test("locked Maker distribution and notices match the audited upstream", async () => {
@@ -33,7 +83,7 @@ test("locked Maker distribution and notices match the audited upstream", async (
   const maker = lock.packages.find(
     (pkg: { packageName: string }) => pkg.packageName === "@taptap/maker",
   );
-  assert.equal(maker.version, "0.0.41");
+  assert.equal(maker.version, "0.0.43");
   const source = await bundle();
   assert.ok(source.includes(`TapTap Maker MCP version: ${maker.version}`));
   assert.match(source, /failure\.stderr\/stdout.+重试插件发布/u);

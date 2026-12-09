@@ -213,7 +213,7 @@
     "apps/zcode-cli/packages/image-search-plugin/package.json": "7a54331819181dae22aeebbcf4c4c6de4641917ad2f2fbf9de44afb8fd9133c1",
     "apps/zcode-cli/packages/ios-simulator-plugin/package.json": "fc38d3f6d88598f2c84aced1dfbbef0682addc54e477500dbe323e829c74217a",
     "apps/zcode-cli/packages/kaying-computer-use-plugin/package.json": "13204c03e4ae146b7d39689cd648b7bdb4690f314a9b42788760f2b070176052",
-    "apps/zcode-cli/packages/kaying-for-taptap-plugin/package.json": "0c6d2348b119d4ee86a23b1f143ceed385dcd7ad903ffd74205ddf00865b4ce1",
+    "apps/zcode-cli/packages/kaying-for-taptap-plugin/package.json": "00f0a26b31ee1d5c153ab3b09350f022981831482aa938e1d6ad75467a8e36fa",
     "apps/zcode-cli/packages/kaying-game-playtest-plugin/package.json": "3b5b5be4c47036d6fd44c5c68609a8e02c79667a68de86b056e9c0d3095ec0dc",
     "apps/zcode-cli/packages/node-repl-host/package.json": "8d94a4cb73106b03b453b4a804f18ff2bd96d1f09261a19349bd861643858951",
     "apps/zcode-cli/packages/office-runtime/package.json": "c51046c5646a0670e554ac4b5949c70cc029c1ba94a5ee3b277b26208e2b4063",

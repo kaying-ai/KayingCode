@@ -2,8 +2,8 @@
 
 This official plugin redistributes the following locked TapTap runtime artifacts:
 
-- `@taptap/maker` 0.0.41 (`vendor/instant-games-open-mcp/dist/maker.js`)
-- `@taptap/instant-games-open-mcp` 1.24.14 (`vendor/instant-games-open-mcp/dist/server.js` and `proxy.js`)
+- `@taptap/maker` 0.0.43 (`vendor/instant-games-open-mcp/dist/maker.js`)
+- `@taptap/instant-games-open-mcp` 1.24.16 (`vendor/instant-games-open-mcp/dist/server.js` and `proxy.js`)
 
 The upstream package metadata, source locations, npm integrity values and per-file SHA-512
 digests are recorded in `vendor/instant-games-open-mcp/upstream-lock.json`. The upstream MIT
