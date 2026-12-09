@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.4.0](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.3.2...kaying-code-v0.4.0) (2026-12-09)
+
+### Features
+
+* **upstream:** adopt ZCode 4.2.0 UI base modules, attachment preview side pane, i18n, and v4 updates (U1) ([92a0df5](https://github.com/kaying-ai/KayingCode/commit/92a0df546c8706632e3281ef4041a4f8dc884d93))
+
+* **upstream:** apply ZCode 4.2.0 non-conflicting changes (version A) ([2dda148](https://github.com/kaying-ai/KayingCode/commit/2dda148bab067fcbc17bfb19ea86299b58dc1130))
+  * Take every clean 3-way merge from the branded ZCode 4.2.0 baseline across CLI, shared, services, desktop, UI and provider config
+  * Keep all conflicted paths on the product implementation; keep product-deleted paths deleted; do not add root upstream docs
+  * This is the no-conflict baseline for the conflict-resolution commit (version B)
+  * UPSTREAM_BASE.json stays at 4.0.0 until the full adoption is accepted
+
+* **upstream:** codify upstream-first principles and adopt 4.2.0 F1/N1/P1/S1/A2/W1-backend ([24fecd3](https://github.com/kaying-ai/KayingCode/commit/24fecd33fb8d70437e2b418b2ddfc8eb0a3d4b85))
+
+* **upstream:** complete D1 desktop Chrome extension bridge, preview sourceUrl, window transform, and autoUpdater rollback fix ([ec0e668](https://github.com/kaying-ai/KayingCode/commit/ec0e668928cf56282db081548e9c3f1ae4d80ae6))
+
+* **upstream:** complete U1 UI adoption and update 4.2.0 sync progress ([33dd97a](https://github.com/kaying-ai/KayingCode/commit/33dd97a113f4a1bd9386e547e0e09fd6b5c933fc))
+
+* **upstream:** complete W1 managed worktrees adoption (router, inventory, quit blockers, UI, tests) ([a257dfd](https://github.com/kaying-ai/KayingCode/commit/a257dfdd173382c74b1abef52d1dece907fda7a9))
+
+* **upstream:** resolve ZCode 4.2.0 conflicts and verify (version B) ([f238f13](https://github.com/kaying-ai/KayingCode/commit/f238f133e5814b2428a3c0d386c129910bd8bcf9))
+  * Resolve the conflict set on top of version A, keeping upstream where it stands alone and retaining product implementations where cross-layer work is still pending
+  * Fix cross-package integration: shared protocol exports, CLI chain typechecks/builds, lint max-lines, provider API format and error-code maps
+  * Keep product boundaries: localrun, retired CUA, Host/Relay, UI/service/desktop features that need grouped adoption
+  * Verify: root typecheck 0 errors; CLI chain builds; shared 194, contracts 3, core 555, adapters 384, bootstrap 279, node-repl 6, CLI 22, services 213, UI 347, web 15; lint 0 errors; source:check OK
+  * UPSTREAM_BASE.json stays at 4.0.0; remaining conflicts are recorded in scripts/spec/upstream-sync-4-2-0.md
+
+
+### Bug Fixes
+
+* **ui:** keep newly registered projects first in sidebar order ([6cc9862](https://github.com/kaying-ai/KayingCode/commit/6cc9862263fb460926cfcf101664bb0f91d119c4))
+  * 恢复上游 ZCode 3.18.0 的 reconcileProjectOrder 行为：本端尚未记录的项目按 Host 目录顺序前插
+  * TapMaker 恢复登记、手机远控、插件项目等没有 prepend 回调的入口不再落到列表末尾
+  * 已记录项目（含暂时离线入口）保留手动位置，补充单测与 CONTRACT 规则
+
+* **upstream:** sync 4.0.0 protocol parity baseline after Wave 4 ([5a001df](https://github.com/kaying-ai/KayingCode/commit/5a001df8fb5ccebf8983ea511fe089d1b5dc1885))
+  * 移除 allowedMissing 中已在 Wave 4 补入的 permanent-deletion.ts 与 pluginInstall.ts（26 → 24）
+  * 在 allowedProductOnly 登记 plugin-discovery-subscription.ts（3 → 4，对齐上游 plugin-discovery/subscription.ts）
+  * 收紧门禁阈值 minParity 132 → 138、maxPatch 84 → 80，同步更新盘点报告与决策记录
+
+
+### Chores
+
+* **upstream:** complete ZCode 4.2.0 adoption (I1/T1/R1) and advance UPSTREAM_BASE to 4.2.0 ([019ce39](https://github.com/kaying-ai/KayingCode/commit/019ce39701b88f2d4b29d473bd0dfb660388afcf))
+
+
+### Documentation
+
+* **upstream:** record 4.2.0 adoption status and follow-up checklist ([aadc5d3](https://github.com/kaying-ai/KayingCode/commit/aadc5d38e6750cb2b0e93614462b0a9722f92991))
+
 ## [0.3.2](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.3.1...kaying-code-v0.3.2) (2026-11-28)
 
 ### Bug Fixes
