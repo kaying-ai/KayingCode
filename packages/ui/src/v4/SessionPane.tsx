@@ -155,6 +155,7 @@ import {
   buildWorkflowRunByToolCallId,
   buildWorkflowRunPendingQuestionsByRunId,
   buildWorkflowGraphByToolCallId,
+  selectWorkflowJoinRowsInPartition,
 } from "@/v4/workflowRunCardJoin.js";
 import { buildWorkflowDraftByToolCallId } from "@/v4/workflowDraftJoin.js";
 import {
@@ -163,6 +164,7 @@ import {
   workflowRunDirectoryRefreshKey,
 } from "@/v4/workflowRunDirectoryModel.js";
 import {
+  getConversationRowsPartition,
   hasOlderRows,
   shouldAutoLoadIncompleteLeadingTurn,
 } from "@/v4/conversationProjectionStore.js";
@@ -178,7 +180,7 @@ import {
   type AssistantPreviewPptxAutoOpenTarget,
 } from "@/v4/assistantPreviewPptxAutoOpen.js";
 import {
-  hasPluginReferenceUserRows,
+  hasPluginReferenceRowsInPartition,
   isSessionPluginCatalogReady,
 } from "@/v4/pluginReferenceIconProjection.js";
 import { shouldResyncForStaleAuthority } from "@/v4/staleAuthorityRecovery.js";
@@ -210,7 +212,7 @@ import { useSlashCommands } from "@/hooks/useSlashCommands.js";
 import { useV4Conversation } from "@/v4/V4ConversationContext.js";
 import { useConversationProjection } from "@/v4/useConversationProjection.js";
 import { usePendingCommandRecovery } from "@/v4/usePendingCommandRecovery.js";
-import { resolveMcpUnavailableNotice } from "@/v4/mcpUnavailableBannerNotice.js";
+import { resolveMcpUnavailableNoticeInPartition } from "@/v4/mcpUnavailableBannerNotice.js";
 import { shouldFocusTimelineAfterComposerSend } from "@/v4/promptScrollFocusPolicy.js";
 import {
   hasChatLoadingBlockingActiveWork,
@@ -561,6 +563,8 @@ export function SessionPane({
       : null,
   );
   const snapshot = state.snapshot;
+  // 「冻结历史 + 尾轮」分区：下面的全窗派生按 history 引用缓存，流式帧只算尾段。
+  const rowsPartition = snapshot ? getConversationRowsPartition(snapshot.rows.window) : null;
   const newlyCreatedSessionIdRef = useRef<string | null>(null);
   const sessionLeaseReady = lease?.sessionId === sessionId;
   const shouldMeasureExistingSessionOpen =
@@ -597,7 +601,8 @@ export function SessionPane({
   }, [lease, sessionId]);
   const pluginReferenceIconsEnabled =
     isSessionPluginCatalogReady(state.status, sessionId, snapshot?.sessionId) &&
-    hasPluginReferenceUserRows(snapshot?.rows.window ?? []);
+    rowsPartition !== null &&
+    hasPluginReferenceRowsInPartition(rowsPartition);
   // send_result 的落定信号：用户消息真正画进对话历史。z-code 没有乐观渲染，
   // 气泡必须等投影回流出 userInput row 才出现，所以 ACK accepted 不能算发送完成。
   // 取 useEffect 而非 store 订阅回调 —— effect 在 DOM commit 之后跑，此刻气泡已在屏幕上。
@@ -1504,17 +1509,23 @@ export function SessionPane({
     () => buildWorkflowRunByRunId(snapshot?.workflowRuns?.runs),
     [snapshot?.workflowRuns],
   );
+  // Workflow 联接只关心发起/修订行与启动轮元数据；先按分区收窄，普通正文帧不会换引用，
+  // 下面两张联接表才不会随每个 token 重建（机制同 render unit 分区缓存）。
+  const workflowJoinRows = useMemo(
+    () => selectWorkflowJoinRowsInPartition(rowsPartition),
+    [rowsPartition],
+  );
   // 发起 toolCallId → 静态图：图是 run 的属性，
-  // 三种来源的轮尾 run 卡都到这一张表取图。行窗口一遍建成，随窗口重建。
+  // 三种来源的轮尾 run 卡都到这一张表取图。行窗口一遍建成，随收窄后的行集重建。
   const workflowGraphByToolCallId = useMemo(
-    () => buildWorkflowGraphByToolCallId(snapshot?.rows.window),
-    [snapshot?.rows.window],
+    () => buildWorkflowGraphByToolCallId(workflowJoinRows),
+    [workflowJoinRows],
   );
   // 工作流工具行 → 草稿位置：稿号与
-  // 「后面还有更新的一稿」都只能从行序读出，行窗口一遍建成，随窗口重建。
+  // 「后面还有更新的一稿」都只能从行序读出，行窗口一遍建成，随收窄后的行集重建。
   const workflowDraftByToolCallId = useMemo(
-    () => buildWorkflowDraftByToolCallId(snapshot?.rows.window),
-    [snapshot?.rows.window],
+    () => buildWorkflowDraftByToolCallId(workflowJoinRows),
+    [workflowJoinRows],
   );
   // Workflow 通知 manifest 的升级条目 Waiting→Answered 联查表（runId → 停驻 qid 集合）。
   const workflowRunPendingQuestionsByRunId = useMemo(
@@ -3897,8 +3908,8 @@ export function SessionPane({
   // 官方 Server MCP 不可用（额度耗尽 / 无 Coding Plan）：事实来自 tool row 上的结构化标识，
   // 与模型额度是两条独立信息通道，这里只做投影。
   const mcpUnavailableNotice = useMemo(
-    () => resolveMcpUnavailableNotice(snapshot?.rows.window),
-    [snapshot?.rows.window],
+    () => resolveMcpUnavailableNoticeInPartition(rowsPartition),
+    [rowsPartition],
   );
   const composerError = draftModelReadinessError ?? sendSubmissionError ?? projectedComposerError;
   useEffect(() => {

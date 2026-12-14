@@ -40,10 +40,12 @@ import {
   getConversationStatusPanelOffsetClassName,
 } from "@/v4/conversationLayout.js";
 import {
-  buildConversationTurnRenderUnits,
+  createConversationTurnRenderUnitsSelector,
   type ConversationTurnRenderUnit,
 } from "@/v4/conversationTurnRenderUnits.js";
+import { getConversationRowsPartition } from "@/v4/conversationProjectionStore.js";
 import {
+  createConversationTurnNavigatorQueryRowIdsSelector,
   resolveConversationTurnNavigatorActiveQueryRowId,
   resolveConversationTurnNavigatorHydrationRetryDelayMs,
   shouldHydrateConversationTurnNavigatorDirectory,
@@ -403,37 +405,54 @@ function ConversationTimelineImpl({
     return () => observer.disconnect();
   }, [hasHeaderSlot]);
   const [liveNowMs, setLiveNowMs] = useState(() => Date.now());
+  // 「冻结历史 + 尾轮」分区：下面的派生都按 history 引用缓存历史段，流式帧只计算尾轮。
+  const rowsPartition = getConversationRowsPartition(rows);
+  const selectRenderUnits = useMemo(() => createConversationTurnRenderUnitsSelector(), []);
   const renderUnits = useMemo(
     () =>
-      buildConversationTurnRenderUnits(rows, {
+      selectRenderUnits(rowsPartition, {
         nowMs: liveNowMs,
         sessionPhase,
       }),
-    [liveNowMs, rows, sessionPhase],
+    [liveNowMs, rowsPartition, selectRenderUnits, sessionPhase],
   );
   const { virtualizedUnits, liveUnit, liveUnitIndex } = useMemo(
     () => splitConversationTimelineLiveTail(renderUnits),
     [renderUnits],
   );
-  const hasRunningUnit = useMemo(() => renderUnits.some((unit) => unit.isRunning), [renderUnits]);
-  const turnNavigatorQueryRowIds = useMemo(
+  const renderUnitCount = renderUnits.history.length + renderUnits.tail.length;
+  const hasRunningUnit = useMemo(
     () =>
-      new Set(
-        renderUnits.flatMap((unit) =>
-          unit.visibleUserInputs.filter((row) => row.origin === "realUser").map((row) => row.rowId),
-        ),
-      ),
+      renderUnits.history.some((unit) => unit.isRunning) ||
+      renderUnits.tail.some((unit) => unit.isRunning),
     [renderUnits],
+  );
+  // 导航目录与查找仍消费平面数组：尾轮每帧变化，只有历史段能复用引用。
+  const flatRenderUnits = useMemo(
+    () =>
+      renderUnits.tail.length === 0
+        ? renderUnits.history
+        : [...renderUnits.history, ...renderUnits.tail],
+    [renderUnits],
+  );
+  const selectTurnNavigatorQueryRowIds = useMemo(
+    () => createConversationTurnNavigatorQueryRowIdsSelector(),
+    [],
+  );
+  // 目录成员未变时保持 Set 身份：正文 token 不能让 DOM 锚点登记跟着全量重建。
+  const turnNavigatorQueryRowIds = useMemo(
+    () => selectTurnNavigatorQueryRowIds(renderUnits),
+    [renderUnits, selectTurnNavigatorQueryRowIds],
   );
   const turnNavigatorQueryRowIdsRef = useRef(turnNavigatorQueryRowIds);
   turnNavigatorQueryRowIdsRef.current = turnNavigatorQueryRowIds;
-  const centeredEmptyLayout = centerEmptyStateWithDock && renderUnits.length === 0;
+  const centeredEmptyLayout = centerEmptyStateWithDock && renderUnitCount === 0;
   const responsiveCenteredEmptyLayout = centeredEmptyLayout && !compactEmptyStateWithDock;
   // 高频值经 ref 供稳定回调读取（不进依赖数组）。
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
-  const unitsRef = useRef(renderUnits);
-  unitsRef.current = renderUnits;
+  const unitsRef = useRef(flatRenderUnits);
+  unitsRef.current = flatRenderUnits;
   const virtualizedUnitsRef = useRef(virtualizedUnits);
   virtualizedUnitsRef.current = virtualizedUnits;
   const liveTailRef = useRef<HTMLDivElement>(null);
@@ -907,7 +926,7 @@ function ConversationTimelineImpl({
 
     window.addEventListener("resize", sync);
     return () => window.removeEventListener("resize", sync);
-  }, [syncMessageLayerMask, renderUnits.length === 0]);
+  }, [syncMessageLayerMask, renderUnitCount === 0]);
 
   const buildCurrentScrollMemoryState = useCallback(
     (element: HTMLDivElement): ChatSessionScrollMemoryState => {
@@ -1033,7 +1052,7 @@ function ConversationTimelineImpl({
       }
       contentWidthResizeActiveRef.current = false;
     };
-  }, [renderUnits.length === 0, scrollToBottom]);
+  }, [renderUnitCount === 0, scrollToBottom]);
 
   useLayoutEffect(() => {
     const element = liveTailRef.current;
@@ -1346,7 +1365,7 @@ function ConversationTimelineImpl({
 
   useConversationTimelineFind({
     rootRef: scrollRef,
-    renderUnits,
+    renderUnits: flatRenderUnits,
     rows,
     mountedRowsKey,
     canLoadOlder,
@@ -1372,7 +1391,7 @@ function ConversationTimelineImpl({
     };
   }, []);
 
-  const rowCount = renderUnits.length;
+  const rowCount = renderUnitCount;
   const rowWindowKey = `${rows.length}:${rows[0]?.rowId ?? "none"}:${rows[rows.length - 1]?.rowId ?? "none"}`;
   const pendingGuideKey = pendingGuides.map((item) => item.queueItemId).join(":");
 
@@ -1651,7 +1670,7 @@ function ConversationTimelineImpl({
         commit={commitCapturedScrollMemory}
       />
       <ConversationTurnNavigator
-          renderUnits={renderUnits}
+          renderUnits={flatRenderUnits}
           isHydratingDirectory={loadingOlder}
           scrollOffsetPx={virtualizer.scrollOffset ?? turnNavigatorViewport.scrollOffsetPx}
           viewportHeightPx={
@@ -1669,7 +1688,7 @@ function ConversationTimelineImpl({
         data-markdown-table-layout-root="true"
         data-row-count={rows.length}
         data-window-row-count={rows.length}
-        data-render-unit-count={renderUnits.length}
+        data-render-unit-count={renderUnitCount}
         data-total-row-count={totalCount}
         data-following={backToBottomVisible ? "false" : "true"}
         data-loading-older={loadingOlder ? "true" : "false"}
@@ -1716,7 +1735,7 @@ function ConversationTimelineImpl({
           // V4 已自管 prepend、吸底和记忆锚点；和其它虚拟列表一致，应从内容子树禁用锚点候选。
           style={{ overflowAnchor: "none" }}
         >
-          {renderUnits.length === 0 && !headerSlot ? (
+          {renderUnitCount === 0 && !headerSlot ? (
             <div
               className={cn(
                 centeredEmptyLayout

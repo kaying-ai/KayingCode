@@ -1,6 +1,12 @@
-import type { ConversationRow, WorkflowRunState } from "@zcode/shared/kayingcode-protocol-v4";
+import type {
+  ConversationRow,
+  ConversationRowsPartition,
+  WorkflowRunState,
+} from "@zcode/shared/kayingcode-protocol-v4";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";
 import type { WorkflowRunCardSummary } from "@/ToolCallBlocks/shared.js";
+import { isAmendWorkflowToolCall, isCreateWorkflowToolCall } from "@/lib/workflowToolNames.js";
+import { memoizeByRows } from "@/v4/conversationProjectionStore.js";
 
 /**
  * 步数进度：**已结算 / 已排程**（settled / observed）。动态工作流没有静态总数，所以分母是
@@ -151,6 +157,48 @@ function workflowGraphOfRow(
       : undefined;
   }
   return undefined;
+}
+
+/**
+ * Workflow 联接相关行的判定：普通消息帧不影响联接，过滤掉它们后联接表才不会随每个 token 重建。
+ * 图联接看 CreateWorkflow 行与启动轮元数据，草稿联接看 Create/Amend 行，取两者的并集。
+ */
+const workflowJoinToolRowVerdicts = new WeakMap<ConversationRow, boolean>();
+
+function isWorkflowJoinRow(row: ConversationRow): boolean {
+  const cached = workflowJoinToolRowVerdicts.get(row);
+  if (cached !== undefined) return cached;
+  const verdict =
+    row.kind === "turnHeader" || row.kind === "userInput"
+      ? row.workflowLaunch !== undefined
+      : row.kind === "toolCall" &&
+        (row.display?.kind === "create_workflow" ||
+          isCreateWorkflowToolCall(row) ||
+          isAmendWorkflowToolCall(row));
+  workflowJoinToolRowVerdicts.set(row, verdict);
+  return verdict;
+}
+
+/** 普通消息帧不影响 Workflow 联接；保留相关原始行，由调用方浅比较后复用依赖。 */
+export function selectWorkflowJoinRows(
+  rows: readonly ConversationRow[] | undefined,
+): ConversationRow[] {
+  return (rows ?? []).filter(isWorkflowJoinRow);
+}
+
+const workflowJoinRowsByRows = memoizeByRows(selectWorkflowJoinRows);
+
+/**
+ * 与 selectWorkflowJoinRows(history ++ tail) 结果相同；历史段结果按引用缓存，每帧只过滤尾轮。
+ * 尾轮没有相关行时直接返回历史段数组，调用方的浅比较也不必逐项比较。
+ */
+export function selectWorkflowJoinRowsInPartition(
+  partition: ConversationRowsPartition | null,
+): ConversationRow[] {
+  if (!partition) return [];
+  const history = workflowJoinRowsByRows(partition.history);
+  const tail = workflowJoinRowsByRows(partition.tail);
+  return tail.length === 0 ? history : [...history, ...tail];
 }
 
 /**
