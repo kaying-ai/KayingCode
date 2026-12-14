@@ -1,6 +1,7 @@
 import { resolvePluginIconSource } from "@/lib/pluginIconSource.js";
 import type { KayingCodePluginReferenceCatalogEntry } from "@zcode/shared";
-import type { ConversationStoreStatus } from "@/v4/conversationProjectionStore.js";
+import type { ConversationRowsPartition } from "@zcode/shared/kayingcode-protocol-v4";
+import { memoizeByRows, type ConversationStoreStatus } from "@/v4/conversationProjectionStore.js";
 
 export function isSessionPluginCatalogReady(
   projectionStatus: ConversationStoreStatus,
@@ -10,10 +11,20 @@ export function isSessionPluginCatalogReady(
   return Boolean(projectionStatus === "live" && sessionId && snapshotSessionId === sessionId);
 }
 
-export function hasPluginReferenceUserRows(
-  rows: readonly { kind: string; text?: string }[],
-): boolean {
+function hasPluginReferenceRows(rows: readonly { kind: string; text?: string }[]): boolean {
   return rows.some((row) => row.kind === "userInput" && row.text?.includes("(plugin://"));
+}
+
+const pluginReferenceRowsByRows = memoizeByRows(hasPluginReferenceRows);
+
+/**
+ * 分区版：历史段按引用缓存，流式帧只扫尾段。结果与对 history ++ tail 整窗扫描相同。
+ * 原实现随每个流式帧整窗扫描，成本随历史长度线性增长。
+ */
+export function hasPluginReferenceRowsInPartition(partition: ConversationRowsPartition): boolean {
+  return (
+    pluginReferenceRowsByRows(partition.history) || pluginReferenceRowsByRows(partition.tail)
+  );
 }
 
 /**
