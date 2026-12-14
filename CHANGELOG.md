@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.1](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.0...kaying-code-v0.4.1) (2026-12-14)
+
+### Performance
+
+* **ui:** restore upstream rows-partition caching for streaming frames ([8ea6aae](https://github.com/kaying-ai/KayingCode/commit/8ea6aae665765e393e83181af87fe30a5914d1f0))
+  * conversationProjectionStore：新增 getConversationRowsPartition /
+  * conversationTurnRenderUnits：新增 createConversationTurnRenderUnitsSelector
+  * 派生落点全部改为分区消费：导航目录成员、MCP 不可用提示、Plugin 引用开关、
+  * 新增等价性与身份稳定性测试、v4 CONTRACT.md 记录每帧成本不变量。
+  * AGENTS.md 增加「机制级修复必须同步上游机制实现并核对全部落点」的规则。
+
+
+### Chores
+
+* **release:** include perf commits in changelog sections ([8b7e28d](https://github.com/kaying-ai/KayingCode/commit/8b7e28d6dd6200898ca8d8a8232c5802948227c6))
+
 ## [0.4.0](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.3.2...kaying-code-v0.4.0) (2026-12-09)
 
 ### Features
