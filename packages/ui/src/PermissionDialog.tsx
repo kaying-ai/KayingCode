@@ -15,7 +15,11 @@ import {
   type KayingCodePermissionRequest,
   type KayingCodeProvider,
 } from "@zcode/shared";
-import { MAX_PERMISSION_FEEDBACK_CHARS } from "@zcode/shared/kayingcode-protocol-v4";
+import {
+  MAX_PERMISSION_FEEDBACK_CHARS,
+  PERMISSION_FULL_ACCESS_OPTION_ID,
+} from "@zcode/shared/kayingcode-protocol-v4";
+import { useYoloModeConfirmation } from "@/hooks/useConfirmDialog.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { Textarea } from "@/components/ui/textarea.js";
@@ -435,15 +439,21 @@ export function PermissionDialog({
   provider,
   responding = false,
   responseError,
+  permissionMode,
 }: {
   request: KayingCodePermissionRequest;
   responding?: boolean;
   responseError?: string;
+  permissionMode?: string;
   onRespond: (requestId: string, option: KayingCodePermissionOption, feedback?: string) => void;
   workspacePath: string;
   provider?: KayingCodeProvider;
 }) {
   const { intl } = useKayingCodeIntl();
+  const confirmMode = useYoloModeConfirmation(
+    JSON.stringify([workspacePath, request.taskId, request.requestId, responding]),
+    permissionMode,
+  );
   // store 耦合剥离：主题/代码预览设置在宿主处取 store，向下走 props/render context。
   const theme = useKayingCodeStoreWithDefault((state) => state.theme, "system");
   const codePreviewSettings = useKayingCodeStoreWithDefault(
@@ -567,9 +577,12 @@ export function PermissionDialog({
       // 模型收不到 workflow_refine_feedback 的升级递送。
       const trimmedFeedback =
         !refineOption && selectedKind.startsWith("reject") ? feedback.trim() : "";
-      onRespond(request.requestId, option, trimmedFeedback || undefined);
+      const switchMode = option.optionId === PERMISSION_FULL_ACCESS_OPTION_ID;
+      confirmMode(switchMode ? "yolo" : "unchanged", () => {
+        onRespond(request.requestId, option, trimmedFeedback || undefined);
+      });
     },
-    [feedback, onRespond, refineOption, request.requestId, responding],
+    [confirmMode, feedback, onRespond, refineOption, request.requestId, responding],
   );
 
   const submitFeedback = useCallback(() => {

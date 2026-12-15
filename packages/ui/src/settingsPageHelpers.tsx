@@ -83,9 +83,6 @@ export function GeneralSectionContent({
   messageStreamShowTodos,
   totalTokensReminderEnabled = false,
   agentAlwaysBackgroundEnabled = false,
-  toolGroupingExploreEnabled,
-  toolGroupingTerminalEnabled,
-  toolGroupingChangesEnabled,
   kayingcodeInteractionBehavior,
   askUserQuestionAutoResolutionEnabled = true,
   modelIoFullRetentionEnabled = false,
@@ -110,9 +107,6 @@ export function GeneralSectionContent({
   onMessageStreamShowTodosChange,
   onTotalTokensReminderEnabledChange = async () => {},
   onAgentAlwaysBackgroundEnabledChange = async () => {},
-  onToolGroupingExploreEnabledChange,
-  onToolGroupingTerminalEnabledChange,
-  onToolGroupingChangesEnabledChange,
   onKayingCodeInteractionBehaviorChange,
   onAskUserQuestionAutoResolutionEnabledChange = async () => {},
   onModelIoFullRetentionEnabledChange = async () => {},
@@ -154,9 +148,6 @@ export function GeneralSectionContent({
   messageStreamShowTodos: boolean;
   totalTokensReminderEnabled?: boolean;
   agentAlwaysBackgroundEnabled?: boolean;
-  toolGroupingExploreEnabled: boolean;
-  toolGroupingTerminalEnabled: boolean;
-  toolGroupingChangesEnabled: boolean;
   kayingcodeInteractionBehavior: KayingCodeInteractionBehavior;
   askUserQuestionAutoResolutionEnabled?: boolean;
   modelIoFullRetentionEnabled?: boolean;
@@ -181,9 +172,6 @@ export function GeneralSectionContent({
   onMessageStreamShowTodosChange: (enabled: boolean) => Promise<void>;
   onTotalTokensReminderEnabledChange?: (enabled: boolean) => Promise<void>;
   onAgentAlwaysBackgroundEnabledChange?: (enabled: boolean) => Promise<void>;
-  onToolGroupingExploreEnabledChange: (enabled: boolean) => Promise<void>;
-  onToolGroupingTerminalEnabledChange: (enabled: boolean) => Promise<void>;
-  onToolGroupingChangesEnabledChange: (enabled: boolean) => Promise<void>;
   onKayingCodeInteractionBehaviorChange: (behavior: KayingCodeInteractionBehavior) => Promise<void>;
   onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
   onModelIoFullRetentionEnabledChange?: (enabled: boolean) => Promise<void>;
@@ -892,54 +880,6 @@ export function GeneralSectionContent({
               checked={agentAlwaysBackgroundEnabled}
               onCheckedChange={(checked) => {
                 void onAgentAlwaysBackgroundEnabledChange(checked);
-              }}
-            />
-          }
-        />
-        <SettingsRow
-          searchId="settings.toolGroupingExplore"
-          label={intl.formatMessage({ id: "settings.toolGroupingExplore" })}
-          description={intl.formatMessage({
-            id: "settings.toolGroupingExploreDescription",
-          })}
-          control={
-            <Switch
-              aria-label={intl.formatMessage({ id: "settings.toolGroupingExplore" })}
-              checked={toolGroupingExploreEnabled}
-              onCheckedChange={(checked) => {
-                void onToolGroupingExploreEnabledChange(checked);
-              }}
-            />
-          }
-        />
-        <SettingsRow
-          searchId="settings.toolGroupingTerminal"
-          label={intl.formatMessage({ id: "settings.toolGroupingTerminal" })}
-          description={intl.formatMessage({
-            id: "settings.toolGroupingTerminalDescription",
-          })}
-          control={
-            <Switch
-              aria-label={intl.formatMessage({ id: "settings.toolGroupingTerminal" })}
-              checked={toolGroupingTerminalEnabled}
-              onCheckedChange={(checked) => {
-                void onToolGroupingTerminalEnabledChange(checked);
-              }}
-            />
-          }
-        />
-        <SettingsRow
-          searchId="settings.toolGroupingChanges"
-          label={intl.formatMessage({ id: "settings.toolGroupingChanges" })}
-          description={intl.formatMessage({
-            id: "settings.toolGroupingChangesDescription",
-          })}
-          control={
-            <Switch
-              aria-label={intl.formatMessage({ id: "settings.toolGroupingChanges" })}
-              checked={toolGroupingChangesEnabled}
-              onCheckedChange={(checked) => {
-                void onToolGroupingChangesEnabledChange(checked);
               }}
             />
           }

@@ -386,7 +386,6 @@ export function AgentToolCallBlock(context: ToolCallBlockRenderContext) {
         expandedPrimaryText={expandedPrimaryText}
         secondaryText={collapsedChildSummary?.secondaryText}
         expandedSecondaryText={null}
-        summaryContentSeparator="·"
         animateSummaryContent
         disableSummaryContentAnimation={context.disableSummaryContentAnimation}
         summaryContentKey={

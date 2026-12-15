@@ -183,24 +183,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
-    id: "settings.toolGroupingExplore",
-    section: "general",
-    description: "settings.toolGroupingExploreDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.toolGroupingTerminal",
-    section: "general",
-    description: "settings.toolGroupingTerminalDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.toolGroupingChanges",
-    section: "general",
-    description: "settings.toolGroupingChangesDescription",
-    visibility: "all",
-  },
-  {
     id: "settings.taskAutoArchive",
     section: "general",
     description: "settings.taskAutoArchiveDescription",

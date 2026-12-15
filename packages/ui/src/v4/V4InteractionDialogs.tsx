@@ -325,6 +325,7 @@ export function V4InteractionDialogs({
         request={request}
         workspacePath={workspacePath}
         provider={provider}
+        permissionMode={currentSnapshot?.config.mode}
         responding={
           permissionResponse?.interactionId === pending.interactionId && permissionResponse.pending
         }
