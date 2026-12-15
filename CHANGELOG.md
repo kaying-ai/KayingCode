@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.2](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.1...kaying-code-v0.4.2) (2026-12-15)
+
+### Features
+
+* **permission:** port upstream permission mode switch flow ([73ff145](https://github.com/kaying-ai/KayingCode/commit/73ff1456e96e480a2884ff8eed11d539f01c51bc))
+  * align shared modeSwitch/guarded option constants and committed grant reasons
+  * port PermissionDialog target mode picker and committed-mode retry handling
+  * port core/bootstrap resolvePermissionMode/grantPermissionMode and receipt/queue mode handling
+  * keep old fullAccess option compatible with yolo grants and update tests/specs
+
+
+### Bug Fixes
+
+* **ui:** align conversation work items and full-access confirmation with upstream ([77aa5ac](https://github.com/kaying-ai/KayingCode/commit/77aa5acece6f5a6794aeef2183fa33d10566e60e))
+  * port ZCode 4.2.0 consecutive summary groups for conversation and shared timelines
+  * port shared yolo-confirmation dialog and wire full-access guards into composer, permission, automation and off-peak entries
+  * align confirm dialog presentation semantics and remove dead tool grouping toggles
+  * add specs and tests; no release or merge
+
 ## [0.4.1](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.0...kaying-code-v0.4.1) (2026-12-14)
 
 ### Performance
