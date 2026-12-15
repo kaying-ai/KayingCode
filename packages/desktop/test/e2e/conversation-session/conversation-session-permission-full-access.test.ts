@@ -68,13 +68,17 @@ describe("PA158 审批完全访问", () => {
     const queue = await getV4QueueItems();
     await switchV4Mode("plan");
     await waitForV4PermissionDialog();
-    const fullAccess = await $(
-      'button[role="option"][aria-label="完全访问"],button[role="option"][aria-label="Full access"]',
-    );
-    await fullAccess.waitForDisplayed();
+    const allowSwitch = await $('[data-testid="permission-allow-switch"]');
+    await allowSwitch.waitForDisplayed();
+    // 上游模式切换行默认目标是自主模式；显式选择完全访问后再提交并验证确认弹窗。
+    await $('[data-testid="permission-target-picker"]').click();
+    const yoloTarget = await $('[data-testid="permission-target-yolo"]');
+    await yoloTarget.waitForDisplayed();
+    await yoloTarget.click();
+    const fullAccess = allowSwitch;
     const beforeConfirmation = await getV4ModelConfig();
     const assertApprovalStillPending = async () => {
-      expect(await fullAccess.isDisplayed()).toBe(true);
+      expect(await allowSwitch.isDisplayed()).toBe(true);
       expect(await getV4ModelConfig()).toEqual(beforeConfirmation);
       expect(await getV4ConfigProjection()).toMatchObject({
         mode: "guarded",

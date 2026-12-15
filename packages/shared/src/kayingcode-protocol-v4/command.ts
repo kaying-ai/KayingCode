@@ -479,6 +479,17 @@ export function parseCommandEnvelope(
 }
 
 // ── ACK ──
+/** 同一审批已提交后的重试原因码。只有原权限可继续发布，不得据失败回执更新偏好。 */
+export const permissionGrantCommittedReasons = {
+  guarded: "fault.permissionGrant.committed.guarded",
+  yolo: "fault.permissionGrant.committed.yolo",
+} as const;
+export function committedPermissionGrantMode(reasonCode: string | undefined) {
+  if (reasonCode === permissionGrantCommittedReasons.guarded) return "guarded";
+  if (reasonCode === permissionGrantCommittedReasons.yolo) return "yolo";
+  return undefined;
+}
+
 export const commandResultSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.enum(["createSession", "createSelectionSideSession", "forkAssistant"]),

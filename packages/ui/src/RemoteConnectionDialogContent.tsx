@@ -49,7 +49,7 @@ export { RemoteConnectionConnectingStep } from "@/remote-connection/RemoteConnec
 
 /**
  * 首次主动使用远程设备前的能力边界说明：设置归 settingService，读取/保存失败保持未读。
- * 本地确认框没有上游 `requiredAcknowledgement` 分类，用户必须点击确认才会写入版本。
+ * 使用显式告知弹窗（requiredAcknowledgement + source-server-boundary），用户必须点击确认才会写入版本。
  */
 export function useRemoteBoundaryAcknowledgement() {
   const settingService = useOptionalBaseWorkspaceServices()?.settingService;
@@ -74,9 +74,12 @@ export function useRemoteBoundaryAcknowledgement() {
           isCurrent,
           requestAcknowledgement: () =>
             confirm({
+              intent: "source-server-boundary",
+              presentation: "source-server-boundary",
               title: intl.formatMessage({ id: "remote.sourceServerBoundaryTitle" }),
               description: intl.formatMessage({ id: "remote.sourceServerBoundaryDescription" }),
               confirmLabel: intl.formatMessage({ id: "common.gotIt" }),
+              requiredAcknowledgement: true,
               showKeyboardHints: false,
             }),
           persistVersion: async (version) => {

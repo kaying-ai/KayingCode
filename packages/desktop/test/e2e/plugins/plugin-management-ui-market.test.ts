@@ -278,9 +278,22 @@ describe("PLM-UI-001 UI 插件市场与项目配置", () => {
         'void window.kayingcode.callTool("version_marker", {}).then(result => { window.__draftFullAccessResult = result; }, error => { window.__draftFullAccessResult = {error:String(error)}; })',
       );
       await waitForV4PermissionDialog();
-      const fullAccess = browser.$(
-        'button[role="option"][aria-label="完全访问"],button[role="option"][aria-label="Full access"]',
-      );
+      const switchRow = browser.$('[data-testid="permission-allow-switch"]');
+      const useSwitchRow = await switchRow.isExisting();
+      if (useSwitchRow) {
+        const targetPicker = browser.$('[data-testid="permission-target-picker"]');
+        if (await targetPicker.isExisting()) {
+          await targetPicker.click();
+          const yoloTarget = browser.$('[data-testid="permission-target-yolo"]');
+          await yoloTarget.waitForDisplayed();
+          await yoloTarget.click();
+        }
+      }
+      const fullAccess = useSwitchRow
+        ? switchRow
+        : browser.$(
+            'button[role="option"][aria-label="完全访问"],button[role="option"][aria-label="Full access"]',
+          );
       await fullAccess.click();
       const confirmation = browser.$('[data-testid="yolo-confirmation-dialog"]');
       // 首次点击可能只选中；风险确认出现后不能再点击被遮挡的审批选项。

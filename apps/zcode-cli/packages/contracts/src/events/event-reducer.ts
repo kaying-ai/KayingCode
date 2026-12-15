@@ -129,13 +129,18 @@ export class EventReducer {
 
     [EventTypes.SessionModeChanged]: (p, e) => {
       const payload = e.payload as SessionModeChangedPayload;
+      // 授权事件只会在 guarded / yolo 两个档位产生；intent.mode 不接受内部 auto 档位。
+      const grantedMode =
+        payload.mode === "guarded" || payload.mode === "yolo" ? payload.mode : undefined;
       return {
         ...p,
         ...(payload.permissionGrant
           ? {
               pendingSteerInputs: p.pendingSteerInputs.map((item) =>
-                payload.permissionGrant!.queueItemIds.includes(item.pendingInputId) && item.intent
-                  ? { ...item, intent: { ...item.intent, mode: "yolo" as const } }
+                payload.permissionGrant!.queueItemIds.includes(item.pendingInputId) &&
+                item.intent &&
+                grantedMode
+                  ? { ...item, intent: { ...item.intent, mode: grantedMode } }
                   : item,
               ),
             }

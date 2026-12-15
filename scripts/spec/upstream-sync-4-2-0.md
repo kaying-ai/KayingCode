@@ -127,3 +127,8 @@
 - 每个组至少通过：`pnpm run typecheck`、`pnpm run lint`、`pnpm run source:check`，以及该组相关包测试；CLI 组额外跑 contracts → shared-types → core → adapters → bootstrap 构建。
 - 未完成前不更新 `UPSTREAM_BASE.json`；不要为了通过编译放宽产品边界。
 
+## 后续对齐修正（分支 `fix/upstream-ui-alignment`，暂不发版）
+
+- 对话工作项补齐上游 4.2.0 的连续摘要分组与 `[data-conversation-work-items]` 间距规则（主时间线与分享只读时间线一致），移除旧 Explore/Terminal/Changes/CUA 预分组与失效的 `toolGrouping*` 设置开关；见 `packages/ui/spec/conversation-work-items-upstream-parity.md`。
+- 完全访问确认补齐上游 `yolo-confirmation` 共享弹窗与全部入口（Composer/草稿、PermissionDialog、定时/闲时任务），并补齐共享确认框的 `requiredAcknowledgement` / `source-server-boundary` / `update-confirmation` 呈现出线；见 `packages/ui/spec/full-access-confirmation.md`。
+- 已补齐 `PermissionDialog` 的 `modeSwitch` choose/fullAccessOnly 目标模式选择器、`allowAndSwitch` 文案、shared `modeSwitch` / `PERMISSION_GUARDED_OPTION_ID`，以及 CLI/Bootstrap/Core `resolvePermissionMode` / `grantPermissionMode` 与 receipt/队列 intent 模式链路；见 `packages/ui/spec/full-access-confirmation.md`。

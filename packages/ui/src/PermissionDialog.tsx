@@ -15,7 +15,21 @@ import {
   type KayingCodePermissionRequest,
   type KayingCodeProvider,
 } from "@zcode/shared";
-import { MAX_PERMISSION_FEEDBACK_CHARS } from "@zcode/shared/kayingcode-protocol-v4";
+import {
+  MAX_PERMISSION_FEEDBACK_CHARS,
+  PERMISSION_FULL_ACCESS_OPTION_ID,
+  PERMISSION_GUARDED_OPTION_ID,
+} from "@zcode/shared/kayingcode-protocol-v4";
+import { useYoloModeConfirmation } from "@/hooks/useConfirmDialog.js";
+import { modeTriggerColor } from "@/chat-input-toolbar/display-help.js";
+import { resolveModeOptionIcon } from "@/chat-input-toolbar/display.js";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { Textarea } from "@/components/ui/textarea.js";
@@ -48,7 +62,7 @@ import { isSaveWorkflowToolCall } from "@/lib/workflowToolNames.js";
 import { useKayingCodeStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { useKayingCodeIntl } from "./i18n/IntlProvider.js";
-import { Info, LoaderIcon, WrenchIcon } from "lucide-react";
+import { ChevronDownIcon, Info, LoaderIcon, WrenchIcon } from "lucide-react";
 
 const MCP_PERMISSION_TOOL_ICON = <WrenchIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
@@ -435,15 +449,48 @@ export function PermissionDialog({
   provider,
   responding = false,
   responseError,
+  permissionMode,
+  committedMode,
+  modeSwitch,
 }: {
   request: KayingCodePermissionRequest;
   responding?: boolean;
   responseError?: string;
+  permissionMode?: string;
+  committedMode?: "guarded" | "yolo";
+  modeSwitch?: "choose" | "fullAccessOnly";
   onRespond: (requestId: string, option: KayingCodePermissionOption, feedback?: string) => void;
   workspacePath: string;
   provider?: KayingCodeProvider;
 }) {
   const { intl } = useKayingCodeIntl();
+  const [pickedMode, setPickedMode] = useState<"guarded" | "yolo">("guarded");
+  const canPickMode =
+    !committedMode &&
+    modeSwitch === "choose" &&
+    permissionMode !== "guarded" &&
+    permissionMode !== "yolo";
+  const targetMode = committedMode ?? (canPickMode ? pickedMode : "yolo");
+  const modeLabel = (mode: "guarded" | "yolo") =>
+    intl.formatMessage({
+      id: mode === "guarded" ? "mode.label.glm.guarded" : "mode.label.glm.yolo",
+    });
+  const switchLabel = (mode: string) =>
+    intl.formatMessage({ id: "chat.permission.allowAndSwitch" }, { mode });
+  const [switchBeforeMode = "", switchAfterMode = ""] = intl
+    .formatMessage({ id: "chat.permission.allowAndSwitch" })
+    .split("{mode}");
+  const TargetIcon = resolveModeOptionIcon(targetMode);
+  const confirmMode = useYoloModeConfirmation(
+    JSON.stringify([
+      workspacePath,
+      request.taskId,
+      request.requestId,
+      responding,
+      modeSwitch,
+    ]),
+    modeSwitch === "fullAccessOnly" ? "guarded" : permissionMode,
+  );
   // store 耦合剥离：主题/代码预览设置在宿主处取 store，向下走 props/render context。
   const theme = useKayingCodeStoreWithDefault((state) => state.theme, "system");
   const codePreviewSettings = useKayingCodeStoreWithDefault(
@@ -518,6 +565,7 @@ export function PermissionDialog({
 
   useEffect(() => {
     setSelectedIndex(0);
+    setPickedMode("guarded");
     // 草稿按 requestId 归零，避免一个请求的反馈（或工作流修改意见）泄漏进下一个确认窗。
     setFeedback("");
   }, [request.requestId]);
@@ -567,9 +615,14 @@ export function PermissionDialog({
       // 模型收不到 workflow_refine_feedback 的升级递送。
       const trimmedFeedback =
         !refineOption && selectedKind.startsWith("reject") ? feedback.trim() : "";
-      onRespond(request.requestId, option, trimmedFeedback || undefined);
+      const switchMode = option.optionId === PERMISSION_FULL_ACCESS_OPTION_ID;
+      if (switchMode && targetMode === "guarded")
+        option = { ...option, optionId: PERMISSION_GUARDED_OPTION_ID };
+      confirmMode(switchMode ? targetMode : "unchanged", () => {
+        onRespond(request.requestId, option, trimmedFeedback || undefined);
+      });
     },
-    [feedback, onRespond, refineOption, request.requestId, responding],
+    [confirmMode, feedback, onRespond, refineOption, request.requestId, responding, targetMode],
   );
 
   const submitFeedback = useCallback(() => {
@@ -775,10 +828,22 @@ export function PermissionDialog({
                   getPermissionOptionDisplayKind(option.kind) === "allowAlways"
                     ? readPermissionRuleScopes(option)
                     : [];
-
-                return (
+                const switchRow =
+                  modeSwitch !== undefined && option.optionId === PERMISSION_FULL_ACCESS_OPTION_ID;
+                const indexLabel = (
+                  <span
+                    className={cn(
+                      "w-5 shrink-0 text-ui-base font-medium self-center",
+                      isSelected ? "text-foreground" : "text-foreground-subtlest",
+                    )}
+                  >
+                    {index + 1}.
+                  </span>
+                );
+                const button = (
                   <button
                     key={option.optionId}
+                    data-testid={switchRow ? "permission-allow-switch" : undefined}
                     // exact rule 按产品语义不展示后，E2E 不能再靠可见规则文本猜 option；
                     // 暴露规范化语义供无障碍自动化稳定选择，不泄露原始命令内容。
                     data-permission-option-kind={getPermissionOptionDisplayKind(option.kind)}
@@ -787,11 +852,11 @@ export function PermissionDialog({
                     }}
                     type="button"
                     role="option"
-                    aria-label={label}
+                    aria-label={switchRow ? switchLabel(modeLabel(targetMode)) : label}
                     aria-selected={isSelected}
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => {
-                      if (isSelected) {
+                      if (isSelected || switchRow) {
                         respondWithOption(option);
                       } else {
                         setSelectedIndex(index);
@@ -800,31 +865,132 @@ export function PermissionDialog({
                     onFocus={() => setSelectedIndex(index)}
                     onKeyDown={handleOptionKeyDown}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none transition-colors focus-visible:bg-selected",
+                      switchRow
+                        ? "inline-flex items-center gap-1 text-left text-ui-base font-medium text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
+                        : "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none transition-colors focus-visible:bg-selected",
+                      !switchRow && (isSelected ? "bg-selected" : "hover:bg-hover"),
+                    )}
+                  >
+                    {switchRow ? (
+                      canPickMode ? (
+                        intl.formatMessage({ id: "chat.permission.switchAction" })
+                      ) : (
+                        <>
+                          {switchBeforeMode}
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1",
+                              modeTriggerColor(targetMode),
+                            )}
+                          >
+                            <TargetIcon className="size-4" />
+                            {modeLabel(targetMode)}
+                          </span>
+                          {switchAfterMode}
+                        </>
+                      )
+                    ) : (
+                      <>
+                        {indexLabel}
+                        <span className="min-w-0 flex flex-1 flex-col">
+                          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <span className="inline-flex items-center gap-1 text-ui-base font-medium text-foreground">
+                              {label}
+                            </span>
+                            {ruleScopes.length > 0 ? (
+                              <InlinePermissionPrefixScopes scopes={ruleScopes} />
+                            ) : description ? (
+                              <span className="text-ui-base leading-4 text-foreground-subtle">
+                                {description}
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                      </>
+                    )}
+                  </button>
+                );
+                if (!switchRow) return button;
+                return (
+                  <div
+                    key={option.optionId}
+                    className={cn(
+                      "relative flex w-full items-center gap-3 rounded-xl px-3 py-2 transition-colors",
                       isSelected ? "bg-selected" : "hover:bg-hover",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "w-5 shrink-0 text-ui-base font-medium self-center",
-                        isSelected ? "text-foreground" : "text-foreground-subtlest",
-                      )}
-                    >
-                      {index + 1}.
-                    </span>
-                    <span className="min-w-0 flex flex-1 flex-col">
-                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="text-ui-base font-medium text-foreground">{label}</span>
-                        {ruleScopes.length > 0 ? (
-                          <InlinePermissionPrefixScopes scopes={ruleScopes} />
-                        ) : description ? (
-                          <span className="text-ui-base leading-4 text-foreground-subtle">
-                            {description}
-                          </span>
-                        ) : null}
+                    {indexLabel}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className="inline-flex items-center gap-1">
+                        {button}
+                        {canPickMode && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={responding}
+                                data-testid="permission-target-picker"
+                                data-mode={targetMode}
+                                aria-label={intl.formatMessage({ id: "chat.toolbar.mode.label" })}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Tab") {
+                                    event.preventDefault();
+                                    optionRefs.current[event.shiftKey ? index : index + 1]?.focus();
+                                  }
+                                }}
+                                className={cn(
+                                  "relative z-1 h-7 gap-1 rounded-lg px-2 text-ui-base",
+                                  modeTriggerColor(targetMode),
+                                )}
+                              >
+                                <TargetIcon className="size-4" />
+                                {modeLabel(targetMode)}
+                                <ChevronDownIcon className="size-3.5" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent side="top" align="start">
+                              <DropdownMenuRadioGroup
+                                value={targetMode}
+                                onValueChange={(value) => {
+                                  if (value === "guarded" || value === "yolo") {
+                                    setPickedMode(value);
+                                    // 菜单只选目标；底部确认键应提交本行，而不是先前高亮的允许一次。
+                                    setSelectedIndex(index);
+                                  }
+                                }}
+                              >
+                                {(["guarded", "yolo"] as const).map((mode) => {
+                                  const Icon = resolveModeOptionIcon(mode);
+                                  return (
+                                    <DropdownMenuRadioItem
+                                      key={mode}
+                                      value={mode}
+                                      data-testid={`permission-target-${mode}`}
+                                    >
+                                      <span
+                                        className={cn(
+                                          "inline-flex items-center gap-1",
+                                          modeTriggerColor(mode),
+                                        )}
+                                      >
+                                        <Icon className="size-4" />
+                                        {modeLabel(mode)}
+                                      </span>
+                                    </DropdownMenuRadioItem>
+                                  );
+                                })}
+                              </DropdownMenuRadioGroup>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </span>
+                      <span className="text-ui-base leading-4 text-foreground-subtle">
+                        {intl.formatMessage({ id: "chat.permission.switchProjectHint" })}
                       </span>
                     </span>
-                  </button>
+                  </div>
                 );
               })}
             </div>

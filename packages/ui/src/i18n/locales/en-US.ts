@@ -4389,6 +4389,26 @@ const enUS: Record<string, string> = {
   "chat.preparing": "Preparing...",
   "chat.remoteGenerating": "Another device is sending a message...",
   "chat.reasoning.thinking": "Thinking",
+  "chat.summaryGroup.explore.one": "Explore {count} item",
+  "chat.summaryGroup.explore.other": "Explore {count} items",
+  "chat.summaryGroup.run.one": "Run {count} command",
+  "chat.summaryGroup.run.other": "Run {count} commands",
+  "chat.summaryGroup.change.label": "Change",
+  "chat.summaryGroup.change.one": "Change {count} file",
+  "chat.summaryGroup.change.other": "Change {count} files",
+  "chat.summaryGroup.unresolved.one": "Change {count} time (path unknown)",
+  "chat.summaryGroup.unresolved.other": "Change {count} times (path unknown)",
+  "chat.summaryGroup.separator": ", ",
+  "chat.summaryGroup.reasoning": "Reasoning",
+  "chat.summaryGroup.explore.completed.one": "Explored {count} item",
+  "chat.summaryGroup.explore.completed.other": "Explored {count} items",
+  "chat.summaryGroup.run.completed.one": "Ran {count} command",
+  "chat.summaryGroup.run.completed.other": "Ran {count} commands",
+  "chat.summaryGroup.change.completed.label": "Changed",
+  "chat.summaryGroup.change.completed.one": "Changed {count} file",
+  "chat.summaryGroup.change.completed.other": "Changed {count} files",
+  "chat.summaryGroup.unresolved.completed.one": "Changed {count} time (path unknown)",
+  "chat.summaryGroup.unresolved.completed.other": "Changed {count} times (path unknown)",
   "chat.reasoning.thought": "Thought",
   "chat.reasoning.durationFewSeconds": "a few seconds",
   "chat.reasoning.durationSeconds": "{seconds} seconds",
@@ -5486,6 +5506,11 @@ const enUS: Record<string, string> = {
   "chat.permission.approveAlways": "Always allow",
   "chat.permission.allowForSession": "Allow for session",
   "chat.permission.responseFailed": "Approval did not complete. Please retry.",
+  "chat.permission.switchAction": "Allow and switch to",
+  "chat.permission.retryCommittedMode":
+    "{mode} was already saved. Select the approval action again to finish in that mode.",
+  "chat.permission.allowAndSwitch": "Allow and switch to {mode}",
+  "chat.permission.switchProjectHint": "New sessions in this project will also use this mode.",
   "chat.permission.fullAccess": "Full access",
   "chat.permission.fullAccess.description":
     "Grant the agent full access without further confirmation.",
@@ -5584,6 +5609,22 @@ const enUS: Record<string, string> = {
 
   // Modes
   "mode.plan": "Plan",
+  "mode.yoloConfirmation.title": "Enable full access?",
+  "mode.yoloConfirmation.description":
+    "Tasks can perform the following actions without asking for your approval each time.",
+  "mode.yoloConfirmation.files": "Files and folders",
+  "mode.yoloConfirmation.files.description": "Read, create, change, and delete accessible files.",
+  "mode.yoloConfirmation.commands": "Terminal commands",
+  "mode.yoloConfirmation.commands.description":
+    "Run commands, install software, or change system settings.",
+  "mode.yoloConfirmation.network": "Network and apps",
+  "mode.yoloConfirmation.network.description":
+    "Access the network, send data, and use connected apps.",
+  "mode.yoloConfirmation.risk":
+    "These actions may cause data loss or disclosure. Enable only for tasks you trust. You can switch to another permission mode at any time.",
+  "mode.yoloConfirmation.acknowledgement":
+    "I understand the risks and take responsibility for my data security.",
+  "mode.yoloConfirmation.confirm": "Confirm",
   "mode.label.glm.guarded": "Autonomous mode",
   "mode.description.glm.guarded": "Ask when there is risk.",
   "mode.label.glm.build": "Ask before changes",

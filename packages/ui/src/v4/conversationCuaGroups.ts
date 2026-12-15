@@ -85,7 +85,7 @@ interface ResponseClassification {
 }
 
 function classifyResponses(
-  sourceItems: readonly ConversationTurnFlowItem[],
+  sourceItems: readonly CuaGroupFlowItem[],
 ): Map<string, ResponseClassification> {
   const classifications = new Map<string, ResponseClassification>();
   const visit = (row: AssistantWorkRow) => {
@@ -112,7 +112,7 @@ function classifyResponses(
 }
 
 function appendFlowRow(
-  items: ConversationTurnFlowItem[],
+  items: CuaGroupFlowItem[],
   kind: "assistantHistory" | "assistantWork",
   row: AssistantWorkRow,
 ): void {
@@ -121,13 +121,15 @@ function appendFlowRow(
   else items.push({ kind, rows: [row] });
 }
 
+type CuaGroupFlowItem = ConversationTurnFlowItem | ConversationCuaGroupRenderItem;
+
 export function prepareCuaGroupFlowItems(
-  sourceItems: readonly ConversationTurnFlowItem[],
+  sourceItems: readonly CuaGroupFlowItem[],
   options: { enabled: boolean; stageTailIsRunning: boolean },
-): ConversationTurnFlowItem[] {
+): CuaGroupFlowItem[] {
   if (!options.enabled) return [...sourceItems];
 
-  const prepared: ConversationTurnFlowItem[] = [];
+  const prepared: CuaGroupFlowItem[] = [];
   const responseClassifications = classifyResponses(sourceItems);
   let activeGroup: ConversationCuaGroupRenderItem | null = null;
   const closeGroup = () => {

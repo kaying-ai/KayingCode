@@ -67,7 +67,7 @@ export type V4InteractionAutoResolution =
 export interface V4InteractionRegistrationOptions {
   sessionId: string;
   kind: "askUserQuestion" | "pluginInstall" | "other";
-  fullAccess?: () => Promise<void>;
+  fullAccess?: (mode: "guarded" | "yolo") => Promise<void>;
   initialAutoResolution?: V4InteractionAutoResolution;
   onAutoResolutionUpdated?: (state: V4InteractionAutoResolution) => void | Promise<void>;
 }
@@ -171,6 +171,12 @@ export class V4InteractionRegistry {
       (!pluginDiscoveryUi || entry.options.sessionId !== expectedSessionId)
     )
       return false;
+    if (
+      expectedSessionId !== undefined &&
+      entry.options?.sessionId &&
+      entry.options.sessionId !== expectedSessionId
+    )
+      return false;
     // 先删再 resolve：resolve 可能同步触发 broker finally 的注销，避免重入下重复投递。
     this.remove(interactionId, entry);
     entry.resolve(answer);
@@ -178,7 +184,11 @@ export class V4InteractionRegistry {
   }
 
   /** 带权限副作用的应答只对已登记的同 session 能力开放；失败保留请求供重试。 */
-  async resolveFullAccess(interactionId: string, sessionId: string): Promise<boolean> {
+  async resolvePermissionMode(
+    interactionId: string,
+    sessionId: string,
+    mode: "guarded" | "yolo",
+  ): Promise<boolean> {
     const entry = this.pending.get(interactionId);
     if (!entry) return false;
     if (entry.options?.sessionId !== sessionId || !entry.options.fullAccess) {
@@ -186,9 +196,10 @@ export class V4InteractionRegistry {
     }
     if (entry.fullAccessPending) {
       await entry.fullAccessPending;
-      return true;
+      // 并发请求共享事务，但只有取得应答权的命令能证明本端授权。
+      return false;
     }
-    const operation = entry.options.fullAccess();
+    const operation = entry.options.fullAccess(mode);
     entry.fullAccessPending = operation;
     try {
       await operation;

@@ -57,9 +57,17 @@ import { ConversationUserInputContent } from "@/v4/ConversationUserInputContent.
 import { PluginReferenceIconProvider } from "@/v4/pluginReferenceIconContext.js";
 import {
   buildAssistantWorkRenderItems,
+  formatAssistantSummaryStatistics,
+  getActiveAssistantSummaryItem,
+  getAssistantSummaryChangeFiles,
+  getAssistantSummaryIconItem,
+  getAssistantSummaryTailRowId,
+  groupConsecutiveAssistantSummaries,
   type ConversationAssistantWorkRenderItem,
 } from "@/v4/conversationAssistantWorkItems.js";
-import type { ConversationCuaGroupRenderItem } from "@/v4/conversationCuaGroups.js";
+import { SummaryGroupBoundaryContext } from "@/v4/conversationRowContext.js";
+import { ConsecutiveSummaryGroup } from "@/ToolCallBlocks/ToolSummaryRow.js";
+import { CollapsedChangeSummary } from "@/ToolCallBlocks/renderers.js";
 import {
   buildConversationTurnRenderUnits,
   type ConversationTurnRenderUnit,
@@ -586,148 +594,113 @@ function renderReadonlyRow(
   }
 }
 
-type GroupedToolItem = Extract<
-  ConversationAssistantWorkRenderItem,
-  { kind: "cuaGroup" | "exploreGroup" | "executeGroup" | "changesGroup" }
->;
-
-function GroupedToolPresentation({
-  item,
-  theme,
-  codePreviewSettings,
-  artifactUrls: _artifactUrls,
-  artifactNames,
-  labels: _labels,
-  onOpenExternalUrl,
-}: {
-  item: GroupedToolItem;
-  theme: Theme;
-  codePreviewSettings: CodePreviewSettings;
-  artifactUrls: ReadonlyMap<string, string>;
-  artifactNames: ReadonlyMap<string, string>;
-  labels: ReadonlyLabels;
-  onOpenExternalUrl: (url: string) => void;
-}) {
-  const snapshots = useContext(ToolSnapshotContext);
-  const { resourceUrl } = useToolPresentationCapabilities();
-  const node = {
-    ...item.node,
-    childToolCalls: item.rows.map((row) =>
-      toolNodeWithSnapshot(row, snapshots.get(row.rowId), resourceUrl ?? (() => undefined)),
-    ),
-  };
-  return (
-    <div data-conversation-share-work-group={item.kind} data-conversation-selectable="true">
-      <ToolPresentation
-        toolCallNode={node}
-        theme={theme}
-        codePreviewSettings={codePreviewSettings}
-        onOpenBrowserUrl={onOpenExternalUrl}
-        cuaGroupEvents={
-          item.kind === "cuaGroup"
-            ? item.events.map((event) =>
-                event.kind === "tool"
-                  ? {
-                      ...event,
-                      node: toolNodeWithSnapshot(
-                        event.row,
-                        snapshots.get(event.row.rowId),
-                        resourceUrl ?? (() => undefined),
-                      ),
-                    }
-                  : event,
-              )
-            : undefined
-        }
-        renderCuaAssistantMessage={(event) => (
-          <AssistantTextPresentation
-            row={event.row}
-            theme={theme}
-            codePreviewSettings={codePreviewSettings}
-            artifactNames={artifactNames}
-            onOpenExternalUrl={onOpenExternalUrl}
-          />
-        )}
-        renderCuaReasoning={(event) => <ReasoningPresentation row={event.row} />}
-      />
-    </div>
-  );
-}
-
 function ReadonlyAssistantWorkItems({
   rows,
-  stageTailIsRunning,
   theme,
   codePreviewSettings,
   artifactUrls,
   artifactNames,
   labels,
   onOpenExternalUrl,
+  historyOpen,
 }: {
   rows: readonly AssistantWorkRow[];
-  stageTailIsRunning: boolean;
   theme: Theme;
   codePreviewSettings: CodePreviewSettings;
   artifactUrls: ReadonlyMap<string, string>;
   artifactNames: ReadonlyMap<string, string>;
   labels: ReadonlyLabels;
   onOpenExternalUrl: (url: string) => void;
+  /** 传入时作为外层过程收纳的内容渲染；只在确有可见工作项时才挂载收纳容器。 */
+  historyOpen?: boolean;
 }) {
+  const { intl } = useKayingCodeIntl();
+  const summaryBoundary = useContext(SummaryGroupBoundaryContext);
   const items = useMemo(
-    () =>
-      buildAssistantWorkRenderItems(
-        rows,
-        { messageStreamShowReasoning: true },
-        {
-          stageTailIsRunning,
-          enableCuaGrouping: true,
-          enableExploreGrouping: true,
-          enableTerminalGrouping: true,
-          enableChangesGrouping: false,
-        },
-      ),
-    [rows, stageTailIsRunning],
+    () => buildAssistantWorkRenderItems(rows, { messageStreamShowReasoning: true }),
+    [rows],
   );
-  return (
-    <div className="flex flex-col gap-4" data-conversation-share-work-items>
-      {items.map((item) => {
-        if (item.kind === "row") {
-          return renderReadonlyRow(
-            item.row,
-            theme,
-            codePreviewSettings,
-            artifactUrls,
-            artifactNames,
-            labels,
-            onOpenExternalUrl,
-          );
-        }
-        if (item.kind === "agentToolCall") {
-          return (
-            <ToolCallPresentation
-              key={item.key}
-              row={item.row}
-              theme={theme}
-              codePreviewSettings={codePreviewSettings}
-              artifactNames={artifactNames}
-              onOpenExternalUrl={onOpenExternalUrl}
-            />
-          );
-        }
+  if (items.length === 0) return null;
+  const renderItem = (item: ConversationAssistantWorkRenderItem) =>
+    item.kind === "row" ? (
+      renderReadonlyRow(
+        item.row,
+        theme,
+        codePreviewSettings,
+        artifactUrls,
+        artifactNames,
+        labels,
+        onOpenExternalUrl,
+      )
+    ) : (
+      <ToolCallPresentation
+        key={item.key}
+        row={item.row}
+        theme={theme}
+        codePreviewSettings={codePreviewSettings}
+        artifactNames={artifactNames}
+        onOpenExternalUrl={onOpenExternalUrl}
+      />
+    );
+  const content = (
+    <div
+      className="flex flex-col gap-1"
+      data-conversation-share-work-items
+      data-conversation-work-items
+    >
+      {groupConsecutiveAssistantSummaries(items).map((group) => {
+        if (group.items.length < 2) return renderItem(group.items[0]!);
+        const last = group.items.at(-1)!;
+        const active = getActiveAssistantSummaryItem(group.items);
+        const current = active ?? last;
+        const iconItem = getAssistantSummaryIconItem(group.items);
+        const completed = !(
+          summaryBoundary.taskRunning && summaryBoundary.tailRowId === last.row.rowId
+        );
+        const statistics = formatAssistantSummaryStatistics(group.items, intl, undefined, completed);
+        const changes = getAssistantSummaryChangeFiles(group.items);
         return (
-          <GroupedToolPresentation
-            key={item.key}
-            item={item}
-            theme={theme}
-            codePreviewSettings={codePreviewSettings}
-            artifactUrls={artifactUrls}
-            artifactNames={artifactNames}
-            labels={labels}
-            onOpenExternalUrl={onOpenExternalUrl}
-          />
+          <ConsecutiveSummaryGroup
+            key={group.key}
+            statistics={statistics}
+            collapsedStatistics={
+              changes ? (
+                <CollapsedChangeSummary
+                  files={changes.files}
+                  label={
+                    changes.files.length === 1 && changes.unresolved === 0
+                      ? intl.formatMessage({
+                          id: completed
+                            ? "chat.summaryGroup.change.completed.label"
+                            : "chat.summaryGroup.change.label",
+                        })
+                      : statistics
+                  }
+                />
+              ) : undefined
+            }
+            lastRowId={last.row.rowId}
+            hasActiveItem={active !== undefined}
+            contentKey={current.key}
+            refreshVersion={current.row}
+            statisticsIcon={iconItem ? renderItem(iconItem) : undefined}
+            summary={renderItem(current)}
+          >
+            {group.items.map(renderItem)}
+          </ConsecutiveSummaryGroup>
         );
       })}
     </div>
+  );
+  if (historyOpen === undefined) return content;
+  return (
+    <CollapsibleContent
+      // 与主对话保持相同的徽标绘制边界，不改变内容左对齐。
+      className="-mx-1 -mb-1 px-1 pb-1"
+      data-history-open={String(historyOpen)}
+    >
+      <div className="pt-5">{content}</div>
+    </CollapsibleContent>
   );
 }
 
@@ -774,36 +747,6 @@ function ReadonlyHistoryStatus({
   );
 }
 
-function ReadonlyCuaGroup({
-  item,
-  theme,
-  codePreviewSettings,
-  artifactUrls,
-  artifactNames,
-  labels,
-  onOpenExternalUrl,
-}: {
-  item: ConversationCuaGroupRenderItem;
-  theme: Theme;
-  codePreviewSettings: CodePreviewSettings;
-  artifactUrls: ReadonlyMap<string, string>;
-  artifactNames: ReadonlyMap<string, string>;
-  labels: ReadonlyLabels;
-  onOpenExternalUrl: (url: string) => void;
-}) {
-  return (
-    <GroupedToolPresentation
-      item={item}
-      theme={theme}
-      codePreviewSettings={codePreviewSettings}
-      artifactUrls={artifactUrls}
-      artifactNames={artifactNames}
-      labels={labels}
-      onOpenExternalUrl={onOpenExternalUrl}
-    />
-  );
-}
-
 function ReadonlySegment({
   segment,
   locale,
@@ -827,11 +770,7 @@ function ReadonlySegment({
   useEffect(() => {
     setHistoryOpen(segment.assistantHistoryDefaultOpen);
   }, [segment.assistantHistoryDefaultOpen, segment.key]);
-  const hasHistory = segment.flowItems.some(
-    (item) =>
-      item.kind === "assistantHistory" ||
-      (item.kind === "cuaGroup" && item.flowKind === "assistantHistory"),
-  );
+  const hasHistory = segment.flowItems.some((item) => item.kind === "assistantHistory");
   const open = segment.assistantHistoryDefaultOpen || historyOpen;
   const firstAssistantFlowItemIndex = segment.flowItems.findIndex(
     (flowItem) => flowItem.kind !== "userInput",
@@ -856,50 +795,23 @@ function ReadonlySegment({
               onOpenExternalUrl={onOpenExternalUrl}
             />
           );
-        } else if (item.kind === "cuaGroup") {
-          const group = (
-            <ReadonlyCuaGroup
-              item={item}
+        } else if (item.kind === "assistantHistory") {
+          content = (
+            <ReadonlyAssistantWorkItems
+              rows={item.rows}
               theme={theme}
               codePreviewSettings={codePreviewSettings}
               artifactUrls={artifactUrls}
               artifactNames={artifactNames}
               labels={labels}
               onOpenExternalUrl={onOpenExternalUrl}
+              historyOpen={open}
             />
-          );
-          content =
-            item.flowKind === "assistantHistory" ? (
-              <CollapsibleContent data-history-open={String(open)}>
-                <div className="pt-5">{group}</div>
-              </CollapsibleContent>
-            ) : (
-              <div>{group}</div>
-            );
-        } else if (item.kind === "assistantHistory") {
-          content = (
-            <CollapsibleContent data-history-open={String(open)}>
-              <div className="pt-5">
-                <ReadonlyAssistantWorkItems
-                  rows={item.rows}
-                  stageTailIsRunning={false}
-                  theme={theme}
-                  codePreviewSettings={codePreviewSettings}
-                  artifactUrls={artifactUrls}
-                  artifactNames={artifactNames}
-                  labels={labels}
-                  onOpenExternalUrl={onOpenExternalUrl}
-                />
-              </div>
-            </CollapsibleContent>
           );
         } else {
           content = (
             <ReadonlyAssistantWorkItems
               rows={item.rows}
-              stageTailIsRunning={
-                segment.workStatus?.state === "running" && index === segment.flowItems.length - 1
-              }
               theme={theme}
               codePreviewSettings={codePreviewSettings}
               artifactUrls={artifactUrls}
@@ -964,7 +876,15 @@ function ReadonlyTurn({
 }) {
   const segments = unit.workSegments?.length ? unit.workSegments : [fallbackWorkSegment(unit)];
   return (
-    <section
+    <SummaryGroupBoundaryContext.Provider
+      value={{
+        taskRunning: unit.isRunning,
+        tailRowId: getAssistantSummaryTailRowId(unit.renderRows, {
+          messageStreamShowReasoning: true,
+        }),
+      }}
+    >
+      <section
       data-conversation-share-turn={unit.turnId}
       className="mx-auto flex w-full flex-col gap-5 px-4 pb-5 pt-14 @md/conversation:px-6 [content-visibility:auto] [contain-intrinsic-size:0_420px]"
     >
@@ -996,7 +916,6 @@ function ReadonlyTurn({
         {unit.browserTurnEndRows.length > 0 ? (
           <ReadonlyAssistantWorkItems
             rows={unit.browserTurnEndRows}
-            stageTailIsRunning={false}
             theme={theme}
             codePreviewSettings={codePreviewSettings}
             artifactUrls={artifactUrls}
@@ -1008,7 +927,6 @@ function ReadonlyTurn({
         {unit.assistantTailRows.length > 0 ? (
           <ReadonlyAssistantWorkItems
             rows={unit.assistantTailRows}
-            stageTailIsRunning={false}
             theme={theme}
             codePreviewSettings={codePreviewSettings}
             artifactUrls={artifactUrls}
@@ -1018,7 +936,8 @@ function ReadonlyTurn({
           />
         ) : null}
       </div>
-    </section>
+      </section>
+    </SummaryGroupBoundaryContext.Provider>
   );
 }
 

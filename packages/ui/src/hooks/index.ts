@@ -39,7 +39,7 @@ export { usePlugins } from "./usePlugins.js";
 export { useOnboardingRecordService } from "./useOnboardingRecordService.js";
 
 // 通用确认弹窗
-export { useConfirmDialog } from "./useConfirmDialog.js";
+export { useConfirmDialog, useYoloModeConfirmation } from "./useConfirmDialog.js";
 export { useAlertDialog } from "./useAlertDialog.js";
 
 // 凭据服务

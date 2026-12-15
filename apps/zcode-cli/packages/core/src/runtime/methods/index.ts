@@ -1,6 +1,6 @@
 import type { AgentRuntimeInternal } from "../internal.js";
 import { sampleModel } from "./sample-model.js";
-import { grantPermissionFullAccess } from "../permission-full-access.js";
+import { grantPermissionMode } from "../permission-full-access.js";
 import {
   getSessionShellSelection,
   initializeSessionShellEnvironmentIfNeeded,
@@ -215,7 +215,7 @@ export function installAgentRuntimeMethods(ctor: AgentRuntimeConstructor): void 
   const proto = ctor.prototype as Record<string, unknown>;
   proto.updateConfig = updateConfig;
   proto.setExecutionState = setExecutionState;
-  proto.grantPermissionFullAccess = grantPermissionFullAccess;
+  proto.grantPermissionMode = grantPermissionMode;
   proto.initializeSessionShellEnvironmentIfNeeded = initializeSessionShellEnvironmentIfNeeded;
   proto.getSessionShellSelection = getSessionShellSelection;
   proto.getMode = getMode;

@@ -462,7 +462,6 @@ export function ExploreToolCallBlock(context: ToolCallBlockRenderContext) {
         expandedPrimaryText={summary}
         secondaryText={collapsedChildSummary?.secondaryText}
         expandedSecondaryText={null}
-        summaryContentSeparator="·"
         animateSummaryContent
         disableSummaryContentAnimation={context.disableSummaryContentAnimation}
         summaryContentKey={
