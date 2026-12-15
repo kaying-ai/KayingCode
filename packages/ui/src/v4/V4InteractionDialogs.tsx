@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KayingCodeElicitationRequest, KayingCodePermissionOption, KayingCodeProvider } from "@zcode/shared";
-import type { ConversationSnapshot } from "@zcode/shared/kayingcode-protocol-v4";
+import {
+  committedPermissionGrantMode,
+  permissionGrantMode,
+  type ConversationSnapshot,
+} from "@zcode/shared/kayingcode-protocol-v4";
 import { ElicitationDialog } from "@/ElicitationDialog.js";
 import { PermissionDialog } from "@/PermissionDialog.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
@@ -172,6 +176,7 @@ export function V4InteractionDialogs({
     interactionId: string;
     pending: boolean;
     failed: boolean;
+    committedMode?: "guarded" | "yolo";
   } | null>(null);
   const permissionResponseFlight = useRef<string | null>(null);
 
@@ -191,6 +196,7 @@ export function V4InteractionDialogs({
         payload: { interactionId, answer },
       });
       // 权限/freeText/content 不落盘；registry 只持摘要，用于 ACK 丢失后的 query 对账。
+      const mode = permissionGrantMode(answer.optionId);
       pendingCommandRegistry.record(envelope);
       try {
         const ack = await sendCommand(envelope);
@@ -204,10 +210,16 @@ export function V4InteractionDialogs({
             reasonCode: ack.reasonCode,
           });
         }
-        return accepted;
+        return {
+          accepted,
+          committedMode:
+            mode && ack.status === "failed"
+              ? committedPermissionGrantMode(ack.reasonCode)
+              : undefined,
+        };
       } catch (error) {
         logger.error("[v4-interaction] resolveInteraction 失败", { interactionId, error });
-        return false;
+        return { accepted: false, committedMode: undefined };
       } finally {
         onCommandSettled?.(envelope.commandId);
       }
@@ -308,7 +320,9 @@ export function V4InteractionDialogs({
       <PluginInstallCard
         key={pending.interactionId}
         request={pending.payload}
-        onRespond={(optionId) => resolveInteraction(pending.interactionId, { optionId })}
+        onRespond={(optionId) =>
+          resolveInteraction(pending.interactionId, { optionId }).then(({ accepted }) => accepted)
+        }
       />
     );
   }
@@ -318,6 +332,8 @@ export function V4InteractionDialogs({
       ...pending,
       payload: pending.payload,
     });
+    const response =
+      permissionResponse?.interactionId === pending.interactionId ? permissionResponse : null;
     return (
       // 连续 permission 会复用输入框焦点状态，按 interaction 重建。
       <PermissionDialog
@@ -326,26 +342,41 @@ export function V4InteractionDialogs({
         workspacePath={workspacePath}
         provider={provider}
         permissionMode={currentSnapshot?.config.mode}
-        responding={
-          permissionResponse?.interactionId === pending.interactionId && permissionResponse.pending
-        }
+        modeSwitch={pending.payload.modeSwitch}
+        committedMode={response?.committedMode}
+        responding={response?.pending}
         responseError={
-          permissionResponse?.interactionId === pending.interactionId && permissionResponse.failed
-            ? intl.formatMessage({ id: "chat.permission.responseFailed" })
+          response?.failed
+            ? response.committedMode
+              ? intl.formatMessage(
+                  { id: "chat.permission.retryCommittedMode" },
+                  { mode: intl.formatMessage({ id: `mode.label.glm.${response.committedMode}` }) },
+                )
+              : intl.formatMessage({ id: "chat.permission.responseFailed" })
             : undefined
         }
         onRespond={(_requestId, option: KayingCodePermissionOption, feedback?: string) => {
           if (permissionResponseFlight.current === pending.interactionId) return;
           const interactionId = pending.interactionId;
           permissionResponseFlight.current = interactionId;
-          setPermissionResponse({ interactionId, pending: true, failed: false });
+          setPermissionResponse({
+            interactionId,
+            pending: true,
+            failed: false,
+            committedMode: response?.committedMode,
+          });
           void resolveInteraction(interactionId, {
             optionId: option.optionId,
             ...(feedback ? { freeText: feedback } : {}),
-          }).then((accepted) => {
+          }).then(({ accepted, committedMode }) => {
             if (permissionResponseFlight.current !== interactionId) return;
             permissionResponseFlight.current = null;
-            setPermissionResponse({ interactionId, pending: false, failed: !accepted });
+            setPermissionResponse({
+              interactionId,
+              pending: false,
+              failed: !accepted,
+              committedMode: committedMode ?? response?.committedMode,
+            });
           });
         }}
       />
@@ -387,7 +418,7 @@ export function V4InteractionDialogs({
           void resolveInteraction(pending.interactionId, {
             action,
             ...(content ? { content } : {}),
-          }).then((accepted) => {
+          }).then(({ accepted }) => {
             if (!accepted) return;
             removeElicitationDraft(pending.interactionId);
             if (isExitPlanMode) {

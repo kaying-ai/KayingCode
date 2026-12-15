@@ -5506,6 +5506,11 @@ const enUS: Record<string, string> = {
   "chat.permission.approveAlways": "Always allow",
   "chat.permission.allowForSession": "Allow for session",
   "chat.permission.responseFailed": "Approval did not complete. Please retry.",
+  "chat.permission.switchAction": "Allow and switch to",
+  "chat.permission.retryCommittedMode":
+    "{mode} was already saved. Select the approval action again to finish in that mode.",
+  "chat.permission.allowAndSwitch": "Allow and switch to {mode}",
+  "chat.permission.switchProjectHint": "New sessions in this project will also use this mode.",
   "chat.permission.fullAccess": "Full access",
   "chat.permission.fullAccess.description":
     "Grant the agent full access without further confirmation.",

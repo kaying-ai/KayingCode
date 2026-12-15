@@ -5280,6 +5280,11 @@ const zhCN: Record<string, string> = {
   "chat.permission.approveAlways": "始终允许",
   "chat.permission.allowForSession": "允许本会话",
   "chat.permission.responseFailed": "审批未完成，请重试。",
+  "chat.permission.switchAction": "允许，并切换为",
+  "chat.permission.retryCommittedMode":
+    "已保存「{mode}」。请再次点击该模式的批准选项，完成本次审批。",
+  "chat.permission.allowAndSwitch": "允许，并切换为{mode}",
+  "chat.permission.switchProjectHint": "同一项目的新会话也会使用所选模式。",
   "chat.permission.fullAccess": "完全访问",
   "chat.permission.fullAccess.description": "授予 Agent 完全访问权限，不再确认。",
   "chat.permission.allowCommand.description": "项目范围内，后续相同命令不再询问",

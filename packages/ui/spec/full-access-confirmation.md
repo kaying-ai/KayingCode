@@ -31,6 +31,24 @@
 - 共享确认框本身：补齐上游 `yolo-confirmation` 的 `AlertDialog`、风险列表与必选勾选；同步补齐 destructive 默认焦点/Enter 行为、`requiredAcknowledgement`、`codeBlock`、`prepare`、`confirmDisabled` 与 AbortSignal 取消。
 - 其它已发现的确认框调用方：远程能力边界说明改走 `source-server-boundary` + `requiredAcknowledgement`；更新重启确认改走 `update-confirmation`。
 
-仍保留的已知上游差异（本次未改，涉及协议与 CLI/核心运行时，不是单一弹窗接线）：
+## 权限确认窗模式切换（对齐 ZCode 4.2.0）
 
-- `PermissionDialog` 的 `modeSwitch: "choose" | "fullAccessOnly"` 目标模式选择器与 `allowAndSwitch` 文案、shared schema 的 `modeSwitch` 字段、`PERMISSION_GUARDED_OPTION_ID`、CLI/Bootstrap 的 `resolvePermissionMode` 完整流尚未采纳；当前主分支仍是旧 `resolveFullAccess` + 单项完全访问路径。
+- shared 协议补齐 `modeSwitch: "choose" | "fullAccessOnly"`、`PERMISSION_GUARDED_OPTION_ID`、`permissionGrantMode`、`permissionGrantCommittedReasons` / `committedPermissionGrantMode`。
+- `PendingInteractionAdapter` 对 `fullAccessOnly` 合成 `fullAccess` 动作；`choose` 仍使用载荷里的 `fullAccessOption`。
+- `PermissionDialog` 对齐上游：
+  - `choose` 且会话当前不是 guarded/yolo 时，完全访问行呈现「允许，并切换为」+ 模式选择器（自主模式 / 完全访问）；
+  - 选择自主模式提交 `allowAndSwitchGuarded`，选择完全访问提交 `fullAccess`；
+  - 目标模式为 yolo 时复用 yolo 确认弹窗；
+  - `fullAccessOnly` 固定切到 yolo 且强制确认；
+  - 已提交模式重试失败时按 `committedMode` 锁定目标并提示 `chat.permission.retryCommittedMode`。
+- CLI/Bootstrap/Core 补齐整条链路：
+  - `interaction-registry.resolvePermissionMode`（同 session 校验、并发去重、失败保留重试）；
+  - `interaction-broker` 传递 guarded/yolo，user-once 仅允许切 yolo；
+  - `core.runtime.grantPermissionMode` 用同一事务写入选定模式，receipt 记录 guarded/yolo；
+  - receipt 校验/队列 intent 改写/事件投影与 SQLite 提交统一使用实际模式；
+  - 已提交 receipt 与重试模式不一致时返回 `fault.permissionGrant.committed.<mode>`，不覆盖原权限。
+- 兼容边界与残余风险：
+  - 旧 UI + 新 Host：旧 UI 仍发送 `fullAccess`，按 `permissionGrantMode` 映射为 yolo，保持兼容；
+  - 新 UI + 旧 Host：旧 Host 的投影已带 `modeSwitch` 但后端只识别 `fullAccess` 动作；若混用版本并选择「自主模式」目标，旧 Host 无法识别 `allowAndSwitchGuarded`。桌面与由 Host 托管的 Web/远控共享同一版本；跨版本 remote Host/CLI 需与 UI 一起升级。
+  - 扩展插件 API 仍只校验 `options` / `fullAccessOption`，不会自动获得 guarded 选项；插件请求 `fullAccess` 仍走 yolo。
+  - 旧持久化 receipt（仅 yolo）继续可读；降级到旧 Host 时 guarded receipt 会被忽略标记但不阻断恢复。

@@ -249,7 +249,11 @@ export function useDraftConfigControl(params: {
   }
   if (sessionConfig) {
     draft = applyComposerPlanTransition(draft, sessionConfig.planTransition);
-    draft = applyComposerPermissionGrant(draft, sessionConfig.permissionGrant);
+    draft = applyComposerPermissionGrant(
+      draft,
+      sessionConfig.permissionGrant,
+      sessionConfig.mode,
+    );
   }
   if (draft !== currentState.draft) currentState = { ...currentState, draft };
   if (currentState !== storedState) setStoredState(currentState);
