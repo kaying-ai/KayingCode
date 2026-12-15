@@ -153,7 +153,7 @@
     ".agents/skills/dogfood/templates/dogfood-report-template.md": "1d77ae5193a12a77b2a2dad0bdcf90808e222c6cf6fe5206aff5197f5dc2c27a",
     ".agents/skills/electron/SKILL.md": "9b65ca4232a166cc77a13005c4e2f47c833b2368e9e7fbbf6c20637472785bdf",
     "apps/dev-docs/package.json": "3830c01890b83081debf6596aceb19734924f43b4dee2111c5ea85584f3e944b",
-    "apps/kayingcode-mobile-taro/package.json": "35389b581c98fe81809ce56a8503f29fb699510b1b62919a20bb096fa776ac22",
+    "apps/kayingcode-mobile-taro/package.json": "f94b988cebff85af2682bb71b17ac4a6bc3fdb217f0369f5d60ff8f94d8b7408",
     "apps/kayingcode-mobile-taro/src/ui/icons/icon-set.json": "9ecc1cfa3ab8b63ef17c5676fbdaf4210e35b5af1f5a581580c356576e8bf0a6",
     "apps/kayingcode-mobile-taro/src/ui/icons/icon.css": "4867c54bd92acbb15d29b69e0e43ce58d332775dfc55e0512a362b6ed3453c77",
     "apps/kayingcode-mobile-taro/src/ui/icons/Icon.tsx": "244be90786ef7efb6143d7a067cd2388596e63323f73e4e02ad2e287bed1d178",
@@ -200,7 +200,7 @@
     "apps/zcode-cli/packages/blender-plugin/vendor/mcp-for-blender/uv.lock": "2aea894f64b2ff5b7522af2bfe48702a6d6143049ad317d8184a1e7efaff0191",
     "apps/zcode-cli/packages/bootstrap/package.json": "af4a7af9ea8dcdbb9587a81af5d314d7967db1886965dd6daa9776765d2ca87a",
     "apps/zcode-cli/packages/browser-use-plugin/package.json": "53a2c64811fbb85a8a88bf22ac2b42dbca7a283e3c83f0ebd24601889223741d",
-    "apps/zcode-cli/packages/cli/package.json": "c130acb2f7883cb8342928fb35c0a602a2e36660a110634fe4330d446e2e575f",
+    "apps/zcode-cli/packages/cli/package.json": "d9e1950fa68e6816d48dc64b8c3ed96df65e133b433e7430f232dff6a36c2789",
     "apps/zcode-cli/packages/contracts/package.json": "1a8af28c2620fb9f8f8950880fa3c6a275d4f894657034b7055303a5d082f5fe",
     "apps/zcode-cli/packages/core/package.json": "737d0aecc20ffad53b30ca46c943cadb863af35d7c51ea986c528e5d5e2426e3",
     "apps/zcode-cli/packages/core/src/tool/handlers/generated/bash-command-registry.ts": "60fa5acd9f5c357f4e51b1d1e944ee39da92680e4bc5e98dd708f1457fcf612b",
@@ -233,7 +233,7 @@
     "apps/zcode-cli/tools/prompt-trajectory/package.json": "7f161fc87f36691f01eb8c2034bd89cf28107da36db02bc20e76f059edd36af6",
     "apps/zcode-cli/tools/provider-regression/package.json": "65065e1cba48ffbac435ae7490623b2ccb79f664e813892592de3fca4fce099c",
     "apps/zcode-cli/tools/typescript/package.json": "23d7e50d2089d205ce3022c5bafbb6b3e31d000e41ac678a5934e0b72627cf3a",
-    "package.json": "92e3328d40d36b03ca3c6a9643018775050860b54a1d455e8cb86f296cbc1cb8",
+    "package.json": "06777d249c5de88f5230eae57079a70e0b53df86f2e2916efa5a9a5cae1d7f6f",
     "packages/agent-gateway/package.json": "f1a85d6a4cad71d3f61f7518e91bdb38975b416be270dfa2ab0a2ea025226541",
     "packages/client/package.json": "2f17ae2602e5c0e99c0853dd147195e89a2b1f01fc14ff42c6163f73fa97e9c0",
     "packages/desktop/package.json": "10bf8b9433a79867449aa00db870a4855873a0b86c3e6b14d5475e3fbe94571f",
@@ -1453,7 +1453,7 @@
     "packages/ui/src/components/ai-elements/prompt-input-textarea.tsx": "4fd103d17ceef6ff37b761ffe4bdb0ff22c93fe9863f59e38ac805b0ed96eccd",
     "packages/ui/src/components/ai-elements/prompt-input.tsx": "1683b99a13f6f8fd92ee4d91013a69db9e5378cf00fbd7e608f2136ed5ca89a0",
     "packages/ui/src/components/ai-elements/queue.tsx": "98f7cd4cd26dea1a91730fc2e2f5d3221ce09a8d424184a6e2de3545e0a4681e",
-    "packages/ui/src/components/ai-elements/reasoning.tsx": "00113aca212c403f9d540d2a7bb23c9cf4a4ad5f87f82bc9fa20e528c9349f43",
+    "packages/ui/src/components/ai-elements/reasoning.tsx": "64683ca9382e9ec64c1c8bd878bbb8372765c68d7d7eeaff437d614844ff379b",
     "packages/ui/src/components/ai-elements/sandbox.tsx": "01e9fb1f0a48720616edeee2d15d3c955469ca3a2cd9474961fd29e453315569",
     "packages/ui/src/components/ai-elements/shimmer.tsx": "94c589c31c18adbee5027031c554dfc0fc4e37d4d6bbd748e94b8fbb7ecd9d75",
     "packages/ui/src/components/ai-elements/snippet.tsx": "c0528b4d1eae309ce7ea68fc2675ce0c6df06fa28f5d293d9df1cdbfd6ee0848",
@@ -1512,7 +1512,7 @@
     "packages/ui/src/components/ui/tooltip.tsx": "301dbf3a6f8b1bc496f9bdc6fbc5fe6202ed373182897f39cd1ecd19b00fdfbe",
     "packages/ui/src/components/ui/usePdfZoomOverlay.ts": "c8c91b003ce2fded32c7a2369dc6eac43aa4b9dc9c830a0f5ceccb21d366b610",
     "packages/ui/src/lib/builtinSkillI18n.ts": "4cefbc45cb02c3510e0838a3d4457c66c6b4d20104df65a2ec097a98ed0287db",
-    "packages/ui/src/styles.css": "a603ffd40e9696ed10f1012d6899b89c6c8d807f348bc4567c927c813d734e22",
+    "packages/ui/src/styles.css": "53555564988096777cbfa8a31a1f2592ad9167e787d534216d05f0388a1c5943",
     "packages/web-share/package.json": "ec2e1afe29cf23aac743c5da0ff92acc5992f1b2466efaa253a5055fb0b38cec",
     "packages/web/package.json": "db071af8474084304e7a019b8132020f49338727c02b44ba68ee60762a716d66",
     "packages/web/public/material-icons/3d.svg": "9527b849f0fba57ca7640e2717b3a19cb5f5e046712cbbd8b75d73af338c68fb",
@@ -24088,7 +24088,7 @@
         },
         {
           "file": "packages/ui/src/styles.css",
-          "sha256": "a603ffd40e9696ed10f1012d6899b89c6c8d807f348bc4567c927c813d734e22"
+          "sha256": "53555564988096777cbfa8a31a1f2592ad9167e787d534216d05f0388a1c5943"
         }
       ]
     },
@@ -24386,7 +24386,7 @@
         },
         {
           "file": "packages/ui/src/components/ai-elements/reasoning.tsx",
-          "sha256": "00113aca212c403f9d540d2a7bb23c9cf4a4ad5f87f82bc9fa20e528c9349f43"
+          "sha256": "64683ca9382e9ec64c1c8bd878bbb8372765c68d7d7eeaff437d614844ff379b"
         },
         {
           "file": "packages/ui/src/components/ai-elements/sandbox.tsx",

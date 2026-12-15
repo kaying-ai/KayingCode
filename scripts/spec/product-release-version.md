@@ -55,6 +55,14 @@
 
 ## 发布偏离记录
 
+### 0.4.2：跳过预验收直接发布
+
+- 决定：2026-12-15 合并 `fix/upstream-ui-alignment` 后发布 0.4.2 patch。本地 GitHub CLI 凭据失效，无法调用 API 为精确预验收标签临时放行 `macos-release`、`linux-release`、`windows-release`、`android-release` 四个受保护环境，因此跳过 `kaying-code-preflight-v0.4.2-*` 预验收轮次，直接推送正式标签 `kaying-code-v0.4.2`。
+- 原因：GitHub Environment 规则需要管理员 API 权限；正式标签仍执行相同的版本与 `origin/main` 祖先校验及签名构建流程。
+- 影响范围：macOS 签名/公证、Linux x64/arm64 GPG 签名、Windows 签名与 Android apksigner 未在预验收轮次单独验证，相关风险由正式构建首轮承担。任一步失败时只重跑失败任务，不放宽签名、公证或验签标准；失败且无法修复时不发布该版本。
+- 验证依据：`kaying-code-v0.4.2` 三套正式构建结果、Actions 制品、`Publish GitHub release` 生成的 Release 及 `SHA256SUMS-0.4.2.txt`。
+- 后续基线：本条为一次性偏离；后续版本恢复「同一 main 提交先预验收、再正式标签」。
+
 ### 0.1.3：跳过预验收直接发布
 
 - 决定：2026-11-10 维护者明确选择跳过 `kaying-code-preflight-v0.1.3-*` 预验收轮次，直接推送 `kaying-code-v0.1.3`，由标签触发三套正式签名构建并自动发布 GitHub Release。
