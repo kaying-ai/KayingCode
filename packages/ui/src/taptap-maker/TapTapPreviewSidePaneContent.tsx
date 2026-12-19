@@ -139,7 +139,7 @@ function TapTapPreviewBrowser({
       screenshotSurfaceRequest={screenshotSurfaceRequest}
       initialUrl={displayUrl}
       navigationRequest={{
-        id: `${publication.operationId}:preview:${repairSequence}`,
+        id: `${publication.operationId}:preview:${repairSequence}:${tab.refreshNonce ?? 0}`,
         url: displayUrl,
       }}
       onGuestNavigation={handleGuestNavigation}

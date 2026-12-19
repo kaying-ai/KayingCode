@@ -66,7 +66,7 @@ export const projectTool: KayingForTaptapTool = {
 export const publishTool: KayingForTaptapTool = {
   name: "kaying-for-taptap_publish",
   description:
-    "Publish a local KayingForTaptap project in one transaction: check setup and readiness, authorize when required, commit and push local changes, build remotely, and return the authoritative preview URL. Success automatically opens or refreshes the current task's right-side TapTap Game Preview in KayingCode. For verification, claim its taptap-preview:* guest through Browser Use and capture that viewport; do not open the preview URL in a new browser tab. Local simulator preview is a fallback only after the right-side preview is unavailable or has clearly failed and remote diagnostics are insufficient, or when the user explicitly requests local execution.",
+    "Publish a local KayingForTaptap project in one transaction: check setup and readiness, authorize when required, commit and push local changes, build remotely, and return the authoritative preview URL. Success automatically reuses and refreshes the current project's right-side TapTap Game Preview in KayingCode (or opens it if none exists). For verification, claim its taptap-preview:* guest through Browser Use and capture that viewport; do not open the preview URL in a new browser tab. Do not run a local runtime or local simulator for preview or automatic fallback unless the user explicitly requests local runtime execution.",
   inputSchema: {
     type: "object",
     properties: {

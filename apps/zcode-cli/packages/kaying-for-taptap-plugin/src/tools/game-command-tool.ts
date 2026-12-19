@@ -8,10 +8,26 @@ import {
 } from "./kaying-for-taptap-cli";
 import type { KayingForTaptapTool } from "./tool-types";
 
+/**
+ * 会拉起本地 UrhoXRuntime 进程的命令集合。
+ * 原因：预览/发布验证环节应始终走右侧 TapTap 游戏预览；除非用户明确主动要求运行本地 runtime，
+ * 否则禁止工具层自动启动本地 runtime。
+ */
+const LOCAL_RUNTIME_LAUNCH_OPERATIONS = new Set([
+  "runtime.run",
+  "runtime.smoke",
+  "capture.game_view",
+  "capture.scene_view",
+]);
+
+export function isLocalRuntimeLaunchOperation(operation: string): boolean {
+  return LOCAL_RUNTIME_LAUNCH_OPERATIONS.has(operation.trim());
+}
+
 export const gameCommandTool: KayingForTaptapTool = {
   name: "kaying-for-taptap_game_command",
   description:
-    "Search, describe, prepare, or execute TapTap game-development commands through one entry point. Mutating and remote commands retain prepared-effect confirmation.",
+    "Search, describe, prepare, or execute TapTap game-development commands through one entry point. Mutating and remote commands retain prepared-effect confirmation. Local runtime launch commands (runtime.run, runtime.smoke, capture.game_view, capture.scene_view) are blocked unless userRequestedLocalRuntime=true because the user explicitly requested local runtime execution.",
   inputSchema: {
     type: "object",
     properties: {
@@ -35,6 +51,11 @@ export const gameCommandTool: KayingForTaptapTool = {
         type: "boolean",
         description: "Confirm the exact prepared effects when action=execute.",
       },
+      userRequestedLocalRuntime: {
+        type: "boolean",
+        description:
+          "Required as true ONLY when the user explicitly requested running the local TapTap/UrhoX runtime. Never set true for default preview, publish verification, or automatic fallback.",
+      },
     },
     required: ["action"],
     additionalProperties: false,
@@ -53,6 +74,7 @@ export const gameCommandTool: KayingForTaptapTool = {
       effectDigest?: string;
       planExpiresAt?: string;
       confirmEffects?: boolean;
+      userRequestedLocalRuntime?: boolean;
     };
     if (!["search", "describe", "prepare", "execute"].includes(value.action)) {
       throw new Error("action must be search, describe, prepare, or execute");
@@ -66,6 +88,15 @@ export const gameCommandTool: KayingForTaptapTool = {
     }
     assertString(value.projectRoot, "projectRoot");
     assertString(value.operation, "operation");
+    if (
+      (value.action === "prepare" || value.action === "execute") &&
+      isLocalRuntimeLaunchOperation(value.operation) &&
+      value.userRequestedLocalRuntime !== true
+    ) {
+      throw new Error(
+        `Local runtime operation "${value.operation}" is blocked unless the user explicitly requested local runtime execution (userRequestedLocalRuntime=true). Use KayingCode's right-side TapTap Game Preview for preview and verification; if it fails, report the error instead of starting a local runtime.`,
+      );
+    }
     const prepared = value.planId ? preparedArguments.get(value.planId) : undefined;
     if (
       prepared &&

@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createUuid } from "@zcode/shared";
+import { createUuid, normalizeTrustedTapTapPreviewUrl } from "@zcode/shared";
 import type {
   EmbeddedBrowserOpenUrlRequest,
   IPlatformService,
@@ -45,7 +45,9 @@ import {
   openPluginBrowserCompareSidePane,
   getSidePaneGuestTabIds,
   openOrActivateBrowserSidePaneByUrl,
+  findBrowserSidePaneTabByTapTapPreviewUrl,
   findBrowserSidePaneTabByUrl,
+  findTapTapPreviewSidePaneTab,
   applyBrowserUseSidePaneEvent,
   applyBrowserUseSidePaneVisibilityEvent,
   applyBrowserTabResidencyEvent,
@@ -464,6 +466,67 @@ export function useAppPanels(options: {
 
       // 交互说明：消息区只负责抛出"打开这个 URL"的意图，
       // 真正的 webview 导航、地址校验和面板显隐仍统一收口在浏览器面板一侧处理。
+      // 修复依据：推送或点击可信 TapTap 预览链接时，先检查当前项目是否已有预览面板
+      // （专用 taptap-preview 或同 App 的 browser 面板），有则直接激活并刷新，避免叠加多个预览面板。
+      const trustedTapTapPreviewUrl = normalizeTrustedTapTapPreviewUrl(payload.url);
+      if (trustedTapTapPreviewUrl) {
+        const existingTapTapPreview = sourceSessionId
+          ? findTapTapPreviewSidePaneTab(latestSidePaneMemoryRef.current.sidePaneState, {
+              ownerTaskId: sourceSessionId,
+              workspaceKey: sourceWorkspaceKey,
+            })
+          : undefined;
+        if (existingTapTapPreview) {
+          if (isCurrentOwner) revealSidePaneForCurrentOwner();
+          commitOpenedSidePaneState((current) =>
+            openTapTapPreviewSidePane(current, {
+              ownerTaskId: existingTapTapPreview.ownerTaskId,
+              workspaceKey: existingTapTapPreview.workspaceKey,
+              workspacePath: existingTapTapPreview.workspacePath,
+              ...(existingTapTapPreview.workspaceIdentity
+                ? { workspaceIdentity: existingTapTapPreview.workspaceIdentity }
+                : {}),
+              ...(existingTapTapPreview.remoteSessionId
+                ? { remoteSessionId: existingTapTapPreview.remoteSessionId }
+                : {}),
+              title: existingTapTapPreview.title,
+              activate: isCurrentOwner,
+              refresh: true,
+            }),
+          );
+          logger.info(
+            `[App] 复用并刷新右侧 TapTap 预览面板 workspace=${sourceWorkspaceKey} sessionId=${sourceSessionId} url=${payload.url}`,
+          );
+          return;
+        }
+        const existingTapTapBrowser = findBrowserSidePaneTabByTapTapPreviewUrl(
+          latestSidePaneMemoryRef.current.sidePaneState,
+          {
+            url: payload.url,
+            ownerTaskId: sourceSessionId,
+            workspaceKey: sourceWorkspaceKey,
+          },
+        );
+        if (existingTapTapBrowser) {
+          if (isCurrentOwner) {
+            setBrowserNavigationRequest({
+              id: createUuid(),
+              targetTabId: existingTapTapBrowser.id,
+              url: payload.url,
+            });
+            revealSidePaneForCurrentOwner();
+          }
+          commitOpenedSidePaneState((current) =>
+            isCurrentOwner
+              ? setActiveSidePaneTab(current, existingTapTapBrowser.id)
+              : current,
+          );
+          logger.info(
+            `[App] 复用并刷新已有 TapTap 浏览器预览 tab=${existingTapTapBrowser.id} workspace=${sourceWorkspaceKey} url=${payload.url}`,
+          );
+          return;
+        }
+      }
       const isShareUrl = /^https?:\/\/[^/]+\/(?:cn\/)?share\/[^/]+$/u.test(payload.url);
       const targetTabId = `browser:${createUuid()}`;
       // Agent 控制的 guest 触发 popup 时，新的页面仍属于模型操作链路；不能把它
@@ -619,6 +682,7 @@ export function useAppPanels(options: {
           ...(workspaceRemoteSessionId ? { remoteSessionId: workspaceRemoteSessionId } : {}),
           title: "",
           activate: shouldReveal,
+          refresh: true,
         }),
       );
       if (shouldReveal) revealSidePaneForCurrentOwner();

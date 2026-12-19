@@ -13,11 +13,11 @@ with `taptap-preview:`; bind it using the target protocol in
 [interaction](references/interaction.md). Never use a desktop/window screenshot or create a new tab
 as a substitute for the preview.
 
-Each successful submission automatically opens or refreshes that dedicated panel. Prefer it over
-local simulator preview because its guest viewport supports screenshot verification. Local simulator
-preview is a fallback only after the right-side preview is unavailable or has clearly failed and
-remote diagnostics are insufficient, or the user explicitly requests local execution. Record the
-concrete fallback reason; do not switch merely because the platform page is loading or one capture fails.
+Each successful submission automatically reuses and refreshes that dedicated panel (or opens it if
+none exists). Use it for interactive preview and screenshot verification. Do not run a local runtime
+or local simulator for preview or automatic fallback unless the user explicitly requests local
+runtime execution. If the right-side preview is unavailable or fails, report the concrete error
+directly instead of switching to a local runtime.
 
 Start with a viewport screenshot when appearance matters, or a DOM snapshot when outer Maker state
 and diagnostics are more useful. A game probe is not required to explore or verify observable

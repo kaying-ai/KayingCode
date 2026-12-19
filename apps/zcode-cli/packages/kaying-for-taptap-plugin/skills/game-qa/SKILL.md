@@ -8,10 +8,11 @@ description: "Verify TapTap Maker game changes and report concrete defects and e
 Use checks proportional to the change: project.validate, relevant tests and actual preview results.
 Distinguish verified results from checks that did not run. Fix concrete entry, syntax or build
 errors. Do not require visual provenance, material bindings, scene scores or local execution before
-a requested publication. Prefer the right-side TapTap Game Preview for gameplay and viewport screenshots.
-Local simulator preview is a fallback only after that panel is unavailable or has clearly failed and
-remote diagnostics are insufficient, or the user explicitly requests local execution. Record the
-concrete fallback reason, use the official runtime, and report logs and stop instructions.
+a requested publication. Use the right-side TapTap Game Preview for gameplay and viewport screenshots.
+Do not run a local runtime or local simulator for preview, QA, or automatic fallback unless the user
+explicitly requests local runtime execution. If the right-side preview is unavailable or fails,
+report the concrete error instead of starting a local runtime; only when the user explicitly
+requests local execution may you use the official runtime and report logs and stop instructions.
 
 For an explicitly requested visible change, use
 [visual-repair-loop](../visual-repair-loop/SKILL.md). It binds only the current task's right-side

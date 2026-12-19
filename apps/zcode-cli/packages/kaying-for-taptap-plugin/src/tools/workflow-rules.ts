@@ -24,18 +24,19 @@ Fix confirmed syntax/build errors and invalid entry/binding prerequisites. Optio
 availability and engine-stub diagnostics are advice, not additional publishing prerequisites.
 Report the actual result and any checks that could not run. Never invent runtime evidence.
 
-After every successful publish, KayingCode automatically opens or refreshes the current task's
-right-side TapTap Game Preview. Prefer that dedicated panel for gameplay and screenshot verification:
-claim its taptap-preview:* guest through Browser Use and capture the guest viewport. Do not open
-previewUrl in a new ordinary browser tab as a substitute. Transcription keeps its comparison pane.
+After every successful publish, KayingCode automatically reuses and refreshes the current
+project's right-side TapTap Game Preview (or opens it when not yet open). Prefer that dedicated
+panel for gameplay and screenshot verification: claim its taptap-preview:* guest through Browser
+Use and capture the guest viewport. Never open previewUrl in a new ordinary browser tab or spawn
+duplicate preview tabs. Transcription keeps its comparison pane.
 
-Local simulator preview is a fallback only: use it after the right-side preview is unavailable or
-has clearly failed and remote diagnostics are insufficient, or when the user explicitly requests
-local execution. Record the concrete fallback reason, inspect the project/platform and reuse or
-obtain the appropriate official TapTap runtime through Maker capabilities or its official instructions.
-Report logs, outcome and how to stop the process. Do not install or start local execution merely
-because a publish succeeded, a page is loading or one screenshot failed. Quick commands append a
-draft; execution starts after the user sends it.
+Do not run a local runtime or local simulator during preview, publish verification, or debugging
+unless the user explicitly requests local runtime execution. Never fall back to local runtime
+automatically when the right-side preview is loading, unavailable, or fails; report the concrete
+preview/remote error directly and let the user decide whether to request local execution. Only
+when the user explicitly asks to run the local runtime may you pass userRequestedLocalRuntime=true
+or use official Maker local runtime instructions, and report logs, outcome, and how to stop it.
+Quick commands append a draft; execution starts after the user sends it.
 No material catalog, semantic review, custom runtime, scene-editor gate or durable mission
 is required for game development. Use ordinary project assets and direct Maker commands.`,
   },

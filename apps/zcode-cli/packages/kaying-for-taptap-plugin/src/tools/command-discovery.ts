@@ -30,7 +30,8 @@ const CONCEPT_ALIASES: Array<{ signals: string[]; terms: string[] }> = [
   { signals: ["存档", "配置", "本地化", "save", "config", "locale"], terms: ["data"] },
   { signals: ["网络", "联机", "多人", "network", "multiplayer"], terms: ["network"] },
   { signals: ["游戏", "状态机", "任务", "对话", "玩法", "gameplay", "quest"], terms: ["gameplay"] },
-  { signals: ["预览", "截图", "capture", "preview"], terms: ["capture", "runtime"] },
+  // 修复依据：预览/截图默认走右侧 TapTap 游戏预览，不再把「预览/preview」联想扩展到
+  // 本地 runtime/capture 命令，避免 Agent 在预览环节误触本地 runtime。
   { signals: ["诊断", "报错", "性能", "debug", "profile"], terms: ["debug"] },
   { signals: ["构建", "发布", "build", "publish"], terms: ["build", "maker"] },
 ];
