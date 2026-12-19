@@ -2,6 +2,8 @@
 import {
   buildPluginBrowserCompareTabGroup,
   createUuid,
+  isSameTapTapMakerApp,
+  normalizeTrustedTapTapPreviewUrl,
   type BrowserTabResidencyState,
   type KayingCodePluginBrowserCompareSidePane,
   type PluginBrowserComparePublicationV1,
@@ -143,6 +145,8 @@ export interface TapTapPreviewSidePaneTab {
   tabId: string;
   openedAt?: number;
   title: string;
+  /** 命中已有当前项目预览面板并请求刷新时递增，促使同一 guest 重新加载而非新开面板。 */
+  refreshNonce?: number;
 }
 
 /** 插件声明式双浏览器面板；URL 事实只来自 workspace comparison receipt。 */
@@ -1354,6 +1358,44 @@ export function openBrowserSidePane(
   return { ...next, activeTabId: current?.activeTabId ?? "" };
 }
 
+export function findTapTapPreviewSidePaneTab(
+  current: WorkspaceSidePaneState | null,
+  options: {
+    ownerTaskId: string;
+    workspaceKey: string;
+  },
+): TapTapPreviewSidePaneTab | undefined {
+  const id = `taptap-preview:${options.ownerTaskId}`;
+  return current?.tabs.find(
+    (tab): tab is TapTapPreviewSidePaneTab =>
+      tab.type === "taptap-preview" && tab.id === id && tab.workspaceKey === options.workspaceKey,
+  );
+}
+
+/**
+ * 同一 workspace/owner 下查找已打开同一个 TapTap 预览应用的普通 browser tab，
+ * 避免点击预览链接或 webview 弹出时重复叠加多个同项目预览面板。
+ */
+export function findBrowserSidePaneTabByTapTapPreviewUrl(
+  current: WorkspaceSidePaneState | null,
+  options: {
+    url: string;
+    ownerTaskId?: string | null;
+    workspaceKey?: string | null;
+  },
+): BrowserSidePaneTab | undefined {
+  const normalizedTarget = normalizeTrustedTapTapPreviewUrl(options.url);
+  if (!normalizedTarget) return undefined;
+  const ownerKey = sidePaneOwnerKey(options.ownerTaskId);
+  return current?.tabs.find((tab): tab is BrowserSidePaneTab => {
+    if (tab.type !== "browser" || !tab.initialUrl) return false;
+    if (sidePaneOwnerKey(tab.ownerTaskId) !== ownerKey) return false;
+    if (!sidePaneTabMatchesWorkspace(tab, options.workspaceKey ?? null)) return false;
+    if (isSameTapTapMakerApp(tab.initialUrl, normalizedTarget)) return true;
+    return normalizeTrustedTapTapPreviewUrl(tab.initialUrl) === normalizedTarget;
+  });
+}
+
 export function openTapTapPreviewSidePane(
   current: WorkspaceSidePaneState | null,
   options: {
@@ -1364,13 +1406,19 @@ export function openTapTapPreviewSidePane(
     remoteSessionId?: string | null;
     title: string;
     activate?: boolean;
+    refresh?: boolean;
   },
 ): WorkspaceSidePaneState {
   const id = `taptap-preview:${options.ownerTaskId}`;
-  const existing = current?.tabs.find(
-    (tab): tab is TapTapPreviewSidePaneTab =>
-      tab.type === "taptap-preview" && tab.id === id && tab.workspaceKey === options.workspaceKey,
-  );
+  const existing = findTapTapPreviewSidePaneTab(current, {
+    ownerTaskId: options.ownerTaskId,
+    workspaceKey: options.workspaceKey,
+  });
+  const refreshNonce = existing
+    ? options.refresh
+      ? (existing.refreshNonce ?? 0) + 1
+      : existing.refreshNonce
+    : undefined;
   const tab: TapTapPreviewSidePaneTab = {
     id,
     type: "taptap-preview",
@@ -1385,6 +1433,7 @@ export function openTapTapPreviewSidePane(
     tabId: existing?.tabId ?? `${id}:${createUuid()}`,
     openedAt: existing?.openedAt ?? Date.now(),
     title: options.title,
+    ...(refreshNonce !== undefined ? { refreshNonce } : {}),
   };
   const next = activateSidePaneTab(current, tab);
   return options.activate === false ? { ...next, activeTabId: current?.activeTabId ?? "" } : next;

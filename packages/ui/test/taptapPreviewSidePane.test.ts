@@ -4,8 +4,11 @@ import { resolveOpenTabLauncherItemIds } from "../src/app-shell/animatedSidePane
 import { resolvePluginBrowserCompareViewportPreference } from "../src/plugin-browser-compare/pluginBrowserCompareViewport.js";
 import { resolvePluginBrowserCompareTargetPublication } from "../src/plugin-browser-compare/pluginBrowserCompareTargetPublication.js";
 import {
+  findBrowserSidePaneTabByTapTapPreviewUrl,
+  findTapTapPreviewSidePaneTab,
   getActiveSidePaneTab,
   isSidePaneTabVisibleForParent,
+  openBrowserSidePane,
   openTapTapPreviewSidePane,
   openPluginBrowserCompareSidePane,
   getPluginBrowserCompareTabGroup,
@@ -57,6 +60,98 @@ test("TapTap preview side pane is idempotent per workspace owner", () => {
   });
   assert.notEqual(reopened.tabs[0]?.tabId, first.tabs[0]?.tabId);
   assert.match(reopened.tabs[0]?.tabId ?? "", /^taptap-preview:task-1:/u);
+});
+
+test("reusing an existing TapTap preview side pane increments refreshNonce without opening a second tab", () => {
+  const first = openTapTapPreviewSidePane(null, {
+    ownerTaskId: "task-1",
+    workspaceKey: "identity-a",
+    workspacePath: "/workspace/a",
+    title: "",
+    refresh: true,
+  });
+  assert.equal(first.tabs.length, 1);
+  assert.equal(first.tabs[0]?.type, "taptap-preview");
+  if (first.tabs[0]?.type !== "taptap-preview") assert.fail("expected taptap-preview tab");
+  assert.equal(first.tabs[0].refreshNonce, undefined);
+
+  const refreshed = openTapTapPreviewSidePane(first, {
+    ownerTaskId: "task-1",
+    workspaceKey: "identity-a",
+    workspacePath: "/workspace/a",
+    title: "",
+    refresh: true,
+  });
+  assert.equal(refreshed.tabs.length, 1);
+  if (refreshed.tabs[0]?.type !== "taptap-preview") assert.fail("expected taptap-preview tab");
+  assert.equal(refreshed.tabs[0].tabId, first.tabs[0].tabId);
+  assert.equal(refreshed.tabs[0].refreshNonce, 1);
+
+  const refreshedAgain = openTapTapPreviewSidePane(refreshed, {
+    ownerTaskId: "task-1",
+    workspaceKey: "identity-a",
+    workspacePath: "/workspace/a",
+    title: "",
+    refresh: true,
+  });
+  assert.equal(refreshedAgain.tabs.length, 1);
+  if (refreshedAgain.tabs[0]?.type !== "taptap-preview") assert.fail("expected taptap-preview tab");
+  assert.equal(refreshedAgain.tabs[0].tabId, first.tabs[0].tabId);
+  assert.equal(refreshedAgain.tabs[0].refreshNonce, 2);
+
+  assert.equal(
+    findTapTapPreviewSidePaneTab(refreshedAgain, {
+      ownerTaskId: "task-1",
+      workspaceKey: "identity-a",
+    })?.tabId,
+    first.tabs[0].tabId,
+  );
+  assert.equal(
+    findTapTapPreviewSidePaneTab(refreshedAgain, {
+      ownerTaskId: "task-1",
+      workspaceKey: "identity-b",
+    }),
+    undefined,
+  );
+});
+
+test("findBrowserSidePaneTabByTapTapPreviewUrl matches same TapTap app within workspace and owner", () => {
+  const state = openBrowserSidePane(null, {
+    tabId: "browser:taptap-1",
+    initialUrl: "https://maker.taptap.cn/app/demo-app?localDev=1&tab=chat",
+    ownerTaskId: "task-1",
+    workspaceKey: "identity-a",
+  });
+  const matched = findBrowserSidePaneTabByTapTapPreviewUrl(state, {
+    url: "https://maker.taptap.cn/app/demo-app?localDev=1&tab=preview",
+    ownerTaskId: "task-1",
+    workspaceKey: "identity-a",
+  });
+  assert.equal(matched?.id, "browser:taptap-1");
+  assert.equal(
+    findBrowserSidePaneTabByTapTapPreviewUrl(state, {
+      url: "https://maker.taptap.cn/app/other-app?localDev=1&tab=preview",
+      ownerTaskId: "task-1",
+      workspaceKey: "identity-a",
+    }),
+    undefined,
+  );
+  assert.equal(
+    findBrowserSidePaneTabByTapTapPreviewUrl(state, {
+      url: "https://maker.taptap.cn/app/demo-app?localDev=1&tab=preview",
+      ownerTaskId: "task-2",
+      workspaceKey: "identity-a",
+    }),
+    undefined,
+  );
+  assert.equal(
+    findBrowserSidePaneTabByTapTapPreviewUrl(state, {
+      url: "https://maker.taptap.cn/app/demo-app?localDev=1&tab=preview",
+      ownerTaskId: "task-1",
+      workspaceKey: "identity-b",
+    }),
+    undefined,
+  );
 });
 
 test("TapTap preview launcher follows embedded browser availability", () => {

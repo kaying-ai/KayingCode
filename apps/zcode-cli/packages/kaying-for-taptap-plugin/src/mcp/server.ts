@@ -16,7 +16,7 @@ export function createTapTapMakerMcpServer(): Server {
     {
       capabilities: { tools: {} },
       instructions:
-        "Use the built-in kaying-for-taptap tools for TapTap Maker projects and three.js/Canvas transcription. Mutating game commands must be prepared before execution. After publishing, prefer KayingCode's automatically opened right-side TapTap Game Preview (taptap-preview:* guest) for gameplay and viewport screenshots through Browser Use; do not open a replacement ordinary browser tab. Local simulator preview is a fallback only when that panel is unavailable or has clearly failed and remote diagnostics are insufficient, or the user explicitly requests local execution. Transcription uses its source/target comparison pane.",
+        "Use the built-in kaying-for-taptap tools for TapTap Maker projects and three.js/Canvas transcription. Mutating game commands must be prepared before execution. After publishing, reuse KayingCode's right-side TapTap Game Preview (taptap-preview:* guest) for gameplay and viewport screenshots through Browser Use; do not open a replacement ordinary browser tab or duplicate preview panels. Do not run a local runtime or local simulator during preview or automatic fallback unless the user explicitly requests local runtime execution. Transcription uses its source/target comparison pane.",
     },
   );
 

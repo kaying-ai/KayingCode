@@ -23,14 +23,15 @@ bypass the returned failure. Retry through the same publication tool after a con
 For code downloaded from the platform, preserve the current implementation and assets.
 Do not apply a new theme merely to publish.
 
-Every successful submission automatically opens or refreshes KayingCode's right-side **TapTap Game
-Preview** using the publication receipt. For gameplay or screenshot verification, prefer that panel:
-use Browser Use to claim the current task's `taptap-preview:*` guest and capture its viewport.
-Do not open `previewUrl` in a new ordinary browser tab as a substitute. Use `autodev-loop` for
-interaction or `visual-repair-loop` for requested visual changes. Transcription retains its comparison pane.
-Local simulator preview is a fallback only after the right-side preview is unavailable or has clearly
-failed and remote diagnostics are insufficient, or the user explicitly requests local execution.
-Record the concrete reason before falling back; a loading page or one failed screenshot is not enough.
+Every successful submission automatically reuses and refreshes KayingCode's right-side **TapTap Game
+Preview** using the publication receipt (or opens it if none exists for the current project). For
+gameplay or screenshot verification, use that panel: use Browser Use to claim the current task's
+`taptap-preview:*` guest and capture its viewport. Do not open `previewUrl` in a new ordinary
+browser tab as a substitute. Use `autodev-loop` for interaction or `visual-repair-loop` for
+requested visual changes. Transcription retains its comparison pane.
+Do not run a local runtime or local simulator during preview or automatic fallback unless the user
+explicitly requests local runtime execution. If the right-side preview is unavailable or fails,
+report the concrete error directly instead of starting a local runtime.
 
 Distinguish confirmed defects from review suggestions. Invalid entry/configuration, parser-confirmed
 Lua syntax errors and actual platform build errors need targeted fixes. Local architecture findings,
