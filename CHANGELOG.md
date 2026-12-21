@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.3](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.2...kaying-code-v0.4.3) (2026-12-21)
+
+### Bug Fixes
+
+* **taptap:** guard local runtime launch and reuse preview side pane ([cd262dd](https://github.com/kaying-ai/KayingCode/commit/cd262dd80c87c0d197da8429606f2846faf87869))
+  * Block local runtime launch operations (runtime.run, runtime.smoke, capture.game_view, capture.scene_view) in kaying-for-taptap_game_command unless userRequestedLocalRuntime=true is explicitly passed for a user-requested local run
+  * Remove preview->runtime alias in command discovery and tighten TapTap workflow rules, MCP instructions, skills, and specs so preview/verification never auto-falls back to local runtime
+  * Reuse and refresh the existing TapTap preview side pane (via refreshNonce) on repeated publications and trusted TapTap preview URL opens instead of opening duplicate panels
+  * Add unit tests for the local runtime guard and preview side pane reuse/refresh
+
 ## [0.4.2](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.1...kaying-code-v0.4.2) (2026-12-15)
 
 ### Features
