@@ -29,7 +29,7 @@ export {
 export { managedWorktreeTestIds } from "./managedWorktreeTestIds.js";
 export { WorktreeBranchPicker, WorktreeToggle } from "./WorktreeComposerControls.js";
 export { WorktreeCreatedMarker } from "./WorktreeCreatedMarker.js";
-export { formatWorktreeLabel, worktreeDirectoryName } from "./worktreeLabel.js";
+export { formatWorktreeLabel, getWorktreeId, worktreeDirectoryName } from "./worktreeLabel.js";
 export { useWorktreeSupport, type WorktreeSupport } from "./useWorktreeSupport.js";
 export {
   useBaseManagedWorktreeService,

@@ -7,6 +7,7 @@ import type {
   RemoteTarget,
   UserInfo,
 } from "@zcode/shared";
+import type { CodeViewerSource } from "@/lib/codeViewer.js";
 
 export interface WorkspaceHeaderState {
   selectedProvider: KayingCodeProvider;
@@ -46,6 +47,8 @@ export interface WorkspaceHeaderTitleSectionProps {
   reloadSessionDisabled?: boolean;
   reloadSessionPending?: boolean;
   onRefreshGit: () => void;
+  /** 工作区 Git 上下文浮层的「待同步」仓库差异入口；缺席时不暴露不可操作入口。 */
+  onOpenCodeViewer?: (source: CodeViewerSource) => void;
   workspaceHeaderState: WorkspaceHeaderState;
   isMacDesktop?: boolean;
   isMacFullscreen?: boolean;

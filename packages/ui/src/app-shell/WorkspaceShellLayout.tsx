@@ -281,8 +281,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutContent({
   supportsEmbeddedBrowser,
   tapTapPreviewEnabled,
   pluginBrowserCompareContributions,
-  summaryPanelVariantOverride,
-  onSummaryPanelVariantOverrideChange,
   sidePaneState,
   recentClosedSidePaneTabs,
   projectName,
@@ -1994,6 +1992,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutContent({
                             isTerminalOpen={isTerminalOpen}
                             isSidePaneOpen={isSidePaneOpen}
                             onRefreshGit={handleRefreshGit}
+                            onOpenCodeViewer={handleOpenCodeViewer}
                             onToggleTerminal={handleToggleTerminal}
                             onToggleBrowser={handleToggleBrowser}
                             onToggleSidePane={handleToggleSidePane}
@@ -2133,10 +2132,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutContent({
                                   activeTaskChangeSummary={activeTaskChangeSummary}
                                   gitWorktreeReviewSourceId={gitWorktreeReviewSourceId}
                                   gitWorktreeChangeSummary={gitWorktreeChangeSummary}
-                                  summaryPanelVariantOverride={summaryPanelVariantOverride}
-                                  onSummaryPanelVariantOverrideChange={
-                                    onSummaryPanelVariantOverrideChange
-                                  }
                                   onRefreshGit={handleRefreshGit}
                                   onOpenGitReview={handleOpenGitReview}
                                   onPaneActiveSessionChange={handlePaneActiveSessionChange}

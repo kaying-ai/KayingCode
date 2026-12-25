@@ -1,5 +1,13 @@
 // worktree 显示名 `<仓库名> · <bucket>`（managed-worktrees/CONTRACT.md §1、§4）。
 // 只由 worktree 根目录推导：受管布局为 <受管根>/<bucket>/<仓库名>。
+/** 受管 worktree 的展示 ID（bucket）；不能从附加目录或分支名称推导。 */
+export function getWorktreeId(worktreeRoot: string | undefined): string | undefined {
+  return worktreeRoot
+    ?.split(/[\\/]+/)
+    .filter(Boolean)
+    .at(-2);
+}
+
 export function formatWorktreeLabel(
   intl: { formatMessage: (desc: { id: string }, values?: Record<string, string>) => string },
   worktreeRoot: string | null | undefined,

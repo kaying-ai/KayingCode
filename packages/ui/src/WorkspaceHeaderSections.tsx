@@ -1,4 +1,10 @@
-import { WorkspaceContextPath } from "@/WorkspaceHeaderSections/WorkspaceContextPath.js";
+import {
+  WorkspaceContextPath,
+  WorkspaceGitActionDialog,
+  WorkspaceGitDirectoryGroup,
+  getDirectoryWorktreeId,
+  useWorkspaceGitDirectories,
+} from "@/WorkspaceHeaderSections/WorkspaceContextPath.js";
 import { WorkspaceLastActivity } from "@/WorkspaceHeaderSections/WorkspaceLastActivity.js";
 /* eslint-disable max-lines -- Header 标题区当前同时承载 task 菜单、路径上下文和 workspace 级状态提示，先保持单文件收口，避免菜单链路迁移时再引入回归。 */
 import {
@@ -7,12 +13,15 @@ import {
   TID_WORKSPACE_TITLE,
   type RemoteTarget,
   type KayingCodeTaskMeta,
+  type GitRepositorySummary,
 } from "@zcode/shared";
 import { useMemo, useRef, useState } from "react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
-import { Cloud, Ellipsis, Folder, FolderGit2, GitBranch, LoaderIcon } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
+import { Cloud, Ellipsis, Folder, FolderGit2, LoaderIcon } from "lucide-react";
+import { ServiceProvider } from "@/hooks/useServices.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
 import { useBaseWorkspaceServices, useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
@@ -101,7 +110,8 @@ export function WorkspaceHeaderTitleSection({
   nativeSessionLogLoading: _nativeSessionLogLoading,
   reloadSessionPending,
   workspaceHeaderState,
-  onRefreshGit: _onRefreshGit,
+  onRefreshGit,
+  onOpenCodeViewer,
   isMacDesktop: _isMacDesktop,
   isMacFullscreen: _isMacFullscreen,
   isWindowsDesktop: _isWindowsDesktop,
@@ -124,6 +134,17 @@ export function WorkspaceHeaderTitleSection({
   const setTaskUnreadIndicator = useKayingCodeSessionStore((state) => state.setTaskUnreadIndicator);
   const [taskMenuOpen, setTaskMenuOpen] = useState(false);
   const [workspaceContextOpen, setWorkspaceContextOpen] = useState(false);
+  const [gitContextRevision, setGitContextRevision] = useState(0);
+  const [gitAction, setGitAction] = useState<{
+    summary: GitRepositorySummary;
+    sequence: number;
+    scope: string;
+  } | null>(null);
+  const gitActionSequence = useRef(0);
+  const refreshGitContext = () => {
+    setGitContextRevision((value) => value + 1);
+    onRefreshGit();
+  };
   const [renamingTaskId, setRenamingTaskId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [remoteSkillSyncOpen, setRemoteSkillSyncOpen] = useState(false);
@@ -236,6 +257,21 @@ export function WorkspaceHeaderTitleSection({
   // 新任务草稿还没有稳定 task 作用域，header 再展示 workspace/分支会和空态主文案重复抢焦点。
   // 草稿态继续隐藏上下文入口；已有 task 将工作区与分支收进名称前的图标提示。
   const isDraftNewTask = variant ? variant === "draft" : activeTaskId === null;
+  const workspaceGitDirectories = useWorkspaceGitDirectories({
+    workspacePath: workspaceAbsPath,
+    workspaceIdentity,
+    remoteSessionId,
+    taskId: activeTaskId,
+    revision: gitContextRevision,
+    repositoriesOnly: true,
+  });
+  // 浮层/对话框宿主不随 Popover 卸载；跨 workspace/task 切换后旧动作宿主不能继续展示。
+  const gitActionScope = JSON.stringify([
+    workspaceAbsPath,
+    workspaceIdentity,
+    remoteSessionId,
+    activeTaskId,
+  ]);
 
   const handleOpenTaskFeedback = async () => {
     const taskTitle =
@@ -421,72 +457,130 @@ export function WorkspaceHeaderTitleSection({
         }}
       />
       {!isDraftNewTask ? (
-        <ControlHintTooltip
+        <Popover
           open={workspaceContextOpen}
-          onOpenChange={setWorkspaceContextOpen}
-          side="bottom"
-          align="start"
-          className="w-72 items-start border-popover-border bg-popover p-3 text-popover-foreground shadow-md [&>span:first-child]:min-w-0 [&>span:first-child]:flex-1 [&>span:first-child]:text-ui-base [&>span:first-child]:text-popover-foreground"
-          title={
-            <span
-              data-workspace-header-context-info=""
-              className="flex w-full min-w-0 flex-col gap-3 text-left"
+          onOpenChange={(open) => {
+            setWorkspaceContextOpen(open);
+            if (open) setGitContextRevision((value) => value + 1);
+          }}
+        >
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size={compact ? "icon-sm" : "icon-md"}
+              data-testid={TID_WORKSPACE_PATH}
+              aria-label={[workspaceContextLabel, workspaceBranchLabel].filter(Boolean).join(" · ")}
+              onClick={() => setWorkspaceContextOpen(true)}
             >
-              <span className="flex min-w-0 items-start gap-2">
-                {isRemoteWorkspace ? (
-                  <Cloud className="size-4 shrink-0" />
-                ) : managedWorktree ? (
-                  <FolderGit2 className="size-4 shrink-0" />
-                ) : (
-                  <Folder className="size-4 shrink-0" />
-                )}
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                    {workspaceContextLabel}
-                  </span>
-                  {workspaceContextOpen ? (
+              {isRemoteWorkspace ? (
+                <Cloud className="size-4 text-foreground-subtle" />
+              ) : managedWorktree ? (
+                <FolderGit2 className="size-4 text-foreground-subtle" />
+              ) : (
+                <Folder className="size-4 text-foreground-subtle" />
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            side="bottom"
+            align="start"
+            sideOffset={4}
+            data-testid="workspace-git-context"
+            data-workspace-header-context-info=""
+            className="w-80 max-w-[calc(100vw-1rem)] rounded-xl p-2"
+            onOpenAutoFocus={(event) => event.preventDefault()}
+          >
+            <ServiceProvider services={services}>
+              <div className="max-h-[70vh] overflow-y-auto">
+                <div className="flex min-w-0 items-start gap-2 px-2 py-2">
+                  {isRemoteWorkspace ? (
+                    <Cloud className="size-4 shrink-0" />
+                  ) : managedWorktree ? (
+                    <FolderGit2 className="size-4 shrink-0" />
+                  ) : (
+                    <Folder className="size-4 shrink-0" />
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                      {workspaceContextLabel}
+                    </span>
                     <WorkspaceContextPath
                       // worktree 任务显示 worktree 根目录，而不是项目主目录。
                       workspacePath={managedWorktreeEntry?.path ?? workspaceAbsPath}
                       workspaceIdentity={workspaceIdentity}
                       remoteSessionId={remoteSessionId}
                     />
-                  ) : null}
-                </span>
-              </span>
-              {workspaceContextOpen ? (
-                <WorkspaceLastActivity
-                  task={activeTaskMeta?.taskId === activeTaskId ? activeTaskMeta : null}
-                />
-              ) : null}
-              {workspaceBranchLabel ? (
-                <span className="flex min-w-0 items-center gap-2 border-t border-border/50 pt-3 font-normal">
-                  <GitBranch className="size-4 shrink-0" />
-                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                    {workspaceBranchLabel}
                   </span>
-                </span>
-              ) : null}
-            </span>
-          }
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size={compact ? "icon-sm" : "icon-md"}
-            data-testid={TID_WORKSPACE_PATH}
-            aria-label={[workspaceContextLabel, workspaceBranchLabel].filter(Boolean).join(" · ")}
-            onClick={() => setWorkspaceContextOpen(true)}
-          >
-            {isRemoteWorkspace ? (
-              <Cloud className="size-4 text-foreground-subtle" />
-            ) : managedWorktree ? (
-              <FolderGit2 className="size-4 text-foreground-subtle" />
-            ) : (
-              <Folder className="size-4 text-foreground-subtle" />
-            )}
-          </Button>
-        </ControlHintTooltip>
+                </div>
+                {!workspaceGitDirectories ? (
+                  <div className="px-2 py-2 text-ui-sm text-foreground-subtle">
+                    {intl.formatMessage({ id: "common.loading" })}
+                  </div>
+                ) : workspaceGitDirectories.error ? (
+                  <div role="alert" className="px-2 py-2 text-ui-sm text-destructive">
+                    {intl.formatMessage({ id: "git.error.title" })}
+                  </div>
+                ) : workspaceGitDirectories.paths.length ||
+                  workspaceGitDirectories.failures?.length ? (
+                  <div className="border-t border-border/50">
+                    {workspaceGitDirectories.failures?.map(({ path }) => (
+                      <div
+                        key={path}
+                        role="alert"
+                        className="break-all px-2 py-2 text-ui-sm text-destructive"
+                      >
+                        {path}: {intl.formatMessage({ id: "git.error.title" })}
+                      </div>
+                    ))}
+                    {workspaceGitDirectories.paths.map((path) => (
+                      <WorkspaceGitDirectoryGroup
+                        key={path}
+                        path={path}
+                        worktreeId={getDirectoryWorktreeId(
+                          path,
+                          managedWorktreeEntry?.path ?? undefined,
+                        )}
+                        workspaceIdentity={workspaceIdentity}
+                        remoteSessionId={remoteSessionId}
+                        revision={gitContextRevision}
+                        onRefresh={refreshGitContext}
+                        onOpenGitAction={(summary) => {
+                          setGitAction({
+                            summary,
+                            sequence: ++gitActionSequence.current,
+                            scope: gitActionScope,
+                          });
+                          setWorkspaceContextOpen(false);
+                        }}
+                        onOpenReview={(source) => {
+                          onOpenCodeViewer?.(source);
+                          setWorkspaceContextOpen(false);
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+                <div className="px-2 pt-2 pb-1 text-ui-sm text-foreground-subtle">
+                  <WorkspaceLastActivity
+                    task={activeTaskMeta?.taskId === activeTaskId ? activeTaskMeta : null}
+                  />
+                </div>
+              </div>
+            </ServiceProvider>
+          </PopoverContent>
+        </Popover>
+      ) : null}
+      {gitAction?.scope === gitActionScope ? (
+        <ServiceProvider services={services}>
+          <WorkspaceGitActionDialog
+            key={gitAction.sequence}
+            summary={gitAction.summary}
+            workspaceIdentity={workspaceIdentity}
+            revision={gitContextRevision}
+            onRefresh={refreshGitContext}
+          />
+        </ServiceProvider>
       ) : null}
       {/* 受管 worktree 管理入口：只有本机项目 Host 提供 service 时出现（CONTRACT.md §6）。 */}
       {managedWorktreeContext?.projectId && managedWorktreeContext.service ? (

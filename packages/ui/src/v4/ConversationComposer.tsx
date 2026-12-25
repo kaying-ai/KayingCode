@@ -162,7 +162,7 @@ import {
 } from "@/lib/conversationSelectionReference.js";
 import { deleteConversationAnnotationWithUndo } from "@/selection-comment/index.js";
 import { isComposerEditScopeId } from "@/composer-edit-mode/contract.js";
-import { ConversationBackgroundWorkTrigger } from "@/v4/composer/ConversationBackgroundWorkTrigger.js";
+import { ComposerStatusRow } from "@/v4/ConversationStatusPanel.js";
 import {
   V4ComposerModeSwitch,
   V4ComposerModelControls,
@@ -441,14 +441,8 @@ interface ConversationComposerProps {
   /** 选中思考深度；同时带上用户操作时看到的模型，避免异步回流后把 thought 归到另一模型。 */
   onSelectThought: (thought: string, modelContext: { provider: string; model: string }) => void;
   onSwitchMode: (mode: string) => void;
-  /** 打开当前 session 的 Status panel，并直达 Running 明细。 */
-  onOpenRunningBackgroundWorks?: () => void;
-  /**
-   * 后台任务入口点击的落点：`"workflow-run"` = 唯一在跑的工作流直达详情页（宿主判定），
-   * 缺省 `"panel"` = 展开状态胶囊。入口据此换 tooltip；行为本身在 onOpenRunningBackgroundWorks 里。
-   */
-  backgroundWorkOpenTarget?: "panel" | "workflow-run";
-  runningSubagentCount?: number;
+  /** 输入框上方状态胶囊（Goal / Todo / Changes / 后台活动）；由宿主从会话快照派生。 */
+  statusContent?: ReactNode;
   /** prepare/configOptions 失败时，custom provider 选择走 workspace recovery 链。 */
   onRecoverCustomModelSelection?: (
     value: string,
@@ -555,9 +549,7 @@ function ConversationComposerImpl({
   onSelectModel,
   onSelectThought,
   onSwitchMode,
-  onOpenRunningBackgroundWorks,
-  backgroundWorkOpenTarget = "panel",
-  runningSubagentCount = 0,
+  statusContent,
   onRecoverCustomModelSelection,
   error,
   onDismissError,
@@ -2333,45 +2325,28 @@ function ConversationComposerImpl({
     ],
   );
 
-  // 左下：模式选择 + CUA 入口 + 当前 session 后台任务入口。followupMode 由 app 设置页同步到 CLI，
-  // 不在 composer 暴露局部开关；后台入口只消费同一 snapshot，不维护第二份任务状态。
+  // 左下：模式选择（CUA 入口由自身负责平台、远程与设置可见性）。
+  // 后台活动已统一到输入框上方状态胶囊（ComposerStatusRow），这里不再保留重复徽标。
   const leadingActionsNode = useMemo(
     () => (
-      <>
-        <V4ComposerModeSwitch
-          workspacePath={workspacePath}
-          workspaceIdentity={workspaceIdentity}
-          provider={provider}
-          draftConfig={draftConfig}
-          disabled={disabled}
-          activeConfigPicker={activeConfigPicker}
-          onConfigPickerOpenChange={handleConfigPickerOpenChange}
-          onSwitchMode={onSwitchMode}
-        />
-        {/* 附件画廊重构曾整段覆盖 leadingActions，误删 CUA 常驻入口。
-            入口自身继续负责平台、远程与设置可见性，不在 composer 重复判定。 */}
-
-        <ConversationBackgroundWorkTrigger
-          backgroundWorks={snapshot?.backgroundWorks ?? []}
-          runningSubagentCount={runningSubagentCount}
-          onOpen={onOpenRunningBackgroundWorks}
-          openTarget={backgroundWorkOpenTarget}
-        />
-      </>
+      <V4ComposerModeSwitch
+        workspacePath={workspacePath}
+        workspaceIdentity={workspaceIdentity}
+        provider={provider}
+        draftConfig={draftConfig}
+        disabled={disabled}
+        activeConfigPicker={activeConfigPicker}
+        onConfigPickerOpenChange={handleConfigPickerOpenChange}
+        onSwitchMode={onSwitchMode}
+      />
     ),
     [
       activeConfigPicker,
-      canStop,
       disabled,
       draftConfig,
       handleConfigPickerOpenChange,
-      backgroundWorkOpenTarget,
-      onOpenRunningBackgroundWorks,
       onSwitchMode,
       provider,
-      remoteSessionId,
-      runningSubagentCount,
-      snapshot?.backgroundWorks,
       workspaceIdentity,
       workspacePath,
     ],
@@ -2419,6 +2394,11 @@ function ConversationComposerImpl({
             onOpenUpgrade={onOpenModelUpgrade}
           />
         </div>
+      ) : null}
+      {statusContent && !visibleError ? (
+        <ComposerStatusRow key={JSON.stringify([workspaceIdentity, workspacePath, sessionId])}>
+          {statusContent}
+        </ComposerStatusRow>
       ) : null}
       <div
         className={cn(

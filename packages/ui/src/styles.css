@@ -60,6 +60,8 @@ body,
 }
 
 :root {
+  --shadow-composer-soft: 0 0 #0000;
+  --shadow-status-panel: 0 4px 20px rgb(0 0 0 / 8%);
   --ui-font-size: 14px;
 }
 
@@ -125,6 +127,15 @@ body {
 *:focus,
 *:focus-visible {
   outline: none !important;
+}
+
+.composer-status-popover {
+  box-shadow: var(--shadow-status-panel);
+}
+
+/* 状态面板自身会接收焦点；只清焦点光环，不能清掉浮层原有外投影。 */
+*:focus:not(.composer-status-popover),
+*:focus-visible:not(.composer-status-popover) {
   box-shadow: none !important;
   -webkit-box-shadow: none !important;
 }
@@ -133,6 +144,9 @@ body {
   *:focus,
   *:focus-visible {
     outline: none !important;
+  }
+  *:focus:not(.composer-status-popover),
+  *:focus-visible:not(.composer-status-popover) {
     box-shadow: none !important;
   }
 }
@@ -471,6 +485,7 @@ body {
 }
 
 .theme-zai-light {
+  --shadow-composer-soft: 0 1px 3px rgb(0 0 0 / 4%), 0 6px 18px rgb(0 0 0 / 4%);
   --animated-gradient-text-strong: rgba(13, 13, 13, 1);
   --animated-gradient-text-soft: rgba(13, 13, 13, 0.22);
   --color-background: #f8f8f8;

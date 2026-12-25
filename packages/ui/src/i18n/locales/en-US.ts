@@ -7543,6 +7543,25 @@ const enUS: Record<string, string> = {
     "Plan quota exhausted. Packs are used automatically, earliest expiry first.",
   "remoteSync.subagents.builtInModelFollowMain": "Built-in · Follow main model",
   "remoteSync.subagents.targetModelFollowMain": "Remote: Follow main model",
+  "chat.capsule.todo.running": "In progress",
+  "chat.capsule.todo.completed": "Completed",
+  "chat.capsule.todo.pending": "Pending",
+  "chat.capsule.files": "{count} files changed",
+  "chat.capsule.activity.completed": "Completed",
+  "chat.capsule.activity.stopped": "Stopped",
+  "chat.capsule.activity.failed": "Failed",
+  "chat.capsule.activity.running": "Active",
+  "chat.capsule.activityLabel": "Activity",
+  "chat.capsule.goal.failed": "Failed",
+  "chat.capsule.goal.verified": "Completed",
+  "chat.capsule.goal.verifying": "Verifying",
+  "chat.capsule.goal.paused": "Paused",
+  "chat.capsule.goal.notSatisfied": "Not achieved",
+  "chat.target.elapsed": "Elapsed {duration}",
+  "chat.statusPanel.viewAllChanges": "View all changes",
+  "chat.changeSummary.rewindLocked":
+    "The session is running or has a pending request. You can undo after it finishes.",
+  "chat.summaryPanel.stopRunningSubagent": "Stop running agent",
 
 };
 

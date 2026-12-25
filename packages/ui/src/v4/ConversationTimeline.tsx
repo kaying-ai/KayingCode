@@ -37,7 +37,6 @@ import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.j
 import { splitConversationTimelineLiveTail } from "@/v4/conversationTimelineLiveTail.js";
 import {
   getConversationContentWidthClassName,
-  getConversationStatusPanelOffsetClassName,
 } from "@/v4/conversationLayout.js";
 import {
   createConversationTurnRenderUnitsSelector,
@@ -306,8 +305,6 @@ interface ConversationTimelineProps {
   centerEmptyStateWithDock?: boolean;
   /** 窄屏/粗指针视口保留紧凑居中布局，不复用桌面草稿安全间距。 */
   compactEmptyStateWithDock?: boolean;
-  /** 右侧状态面板对消息列的布局模式；auto 由 conversation container query 裁决。 */
-  summaryPanelLayout?: "none" | "auto" | "inline";
   conversationFindQuery?: string;
   conversationFindActiveIndex?: number;
   conversationFindNavigationRequestId?: number;
@@ -366,7 +363,6 @@ function ConversationTimelineImpl({
   headerSlot,
   centerEmptyStateWithDock = false,
   compactEmptyStateWithDock = false,
-  summaryPanelLayout = "none",
   conversationFindQuery = "",
   conversationFindActiveIndex = -1,
   conversationFindNavigationRequestId = 0,
@@ -521,13 +517,8 @@ function ConversationTimelineImpl({
   const [turnNavigatorHydrationRetryRevision, setTurnNavigatorHydrationRetryRevision] = useState(0);
   const timelineRootRef = useRef<HTMLDivElement>(null);
   const composerDockRef = useRef<HTMLDivElement>(null);
-  // 右侧状态面板完整 inline 展开时，中间消息列和输入 dock 必须使用同一偏移；
-  // 否则面板会覆盖正文，而不是并排布局。
-  const summaryPanelInlineOffsetClassName =
-    getConversationStatusPanelOffsetClassName(summaryPanelLayout);
   const contentWidthClassName = getConversationContentWidthClassName({
     centeredEmptyLayout,
-    statusPanelLayout: summaryPanelLayout,
   });
 
   useEffect(() => {
@@ -1740,9 +1731,7 @@ function ConversationTimelineImpl({
               className={cn(
                 centeredEmptyLayout
                   ? "flex w-full max-w-2xl shrink-0 items-center justify-center"
-                  : "min-h-0 flex-1",
-                !centeredEmptyLayout && summaryPanelInlineOffsetClassName,
-              )}
+                  : "min-h-0 flex-1",              )}
             >
               {emptyState}
             </div>
@@ -1764,7 +1753,6 @@ function ConversationTimelineImpl({
                   className={cn(
                     "relative mx-auto w-full shrink-0",
                     contentWidthClassName,
-                    summaryPanelInlineOffsetClassName,
                   )}
                 >
                   {headerSlot}
@@ -1780,8 +1768,7 @@ function ConversationTimelineImpl({
                   // 用 @min-[1280px] 降级为只过渡 transform，避免大范围跳变叠加位移抖动。
                   "relative mx-auto w-full shrink-0 transition-[width,max-width,transform] duration-150 ease-out @min-[1280px]/conversation:transition-[transform]",
                   contentWidthClassName,
-                  summaryPanelInlineOffsetClassName,
-                )}
+                  )}
                 style={{ height: totalSize }}
               >
                 {virtualRows.map((virtualRow) => {
@@ -1825,7 +1812,6 @@ function ConversationTimelineImpl({
                     // ≥1280px 面板让位时降级为只过渡 transform，避免大范围跳变叠加位移抖动。
                     "relative mx-auto w-full shrink-0 transition-[width,max-width,transform] duration-150 ease-out @min-[1280px]/conversation:transition-[transform]",
                     contentWidthClassName,
-                    summaryPanelInlineOffsetClassName,
                   )}
                 >
                   <ConversationTurnGroup
@@ -1845,7 +1831,6 @@ function ConversationTimelineImpl({
                   className={cn(
                     "relative mx-auto w-full shrink-0",
                     contentWidthClassName,
-                    summaryPanelInlineOffsetClassName,
                   )}
                 >
                   <ConversationPendingGuideList
@@ -1885,7 +1870,6 @@ function ConversationTimelineImpl({
                   "pointer-events-auto relative z-10 w-full shrink-0 transition-[width,max-width,transform] duration-150 ease-out @min-[1280px]/conversation:transition-[transform]",
                   contentWidthClassName,
                   !centeredEmptyLayout && "px-4 pb-4",
-                  !centeredEmptyLayout && summaryPanelInlineOffsetClassName,
                 )}
               >
                 <div data-v4-back-to-bottom-anchor="composer-dock" className="relative">
