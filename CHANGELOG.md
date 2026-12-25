@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.4](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.3...kaying-code-v0.4.4) (2026-12-25)
+
+### Features
+
+* **ui:** adopt upstream composer status capsules ([8ef2a7e](https://github.com/kaying-ai/KayingCode/commit/8ef2a7e7f7452fa94e2a7aea4bf7df0bba2deb99))
+
 ## [0.4.3](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.2...kaying-code-v0.4.3) (2026-12-21)
 
 ### Bug Fixes
