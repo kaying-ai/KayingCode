@@ -2184,3 +2184,43 @@ body {
   + :is(.summary-hover-text, :has(.summary-hover-text)):not([data-consecutive-summary-group]) {
   padding-top: 0;
 }
+
+/* 对话内容层左右留白（对齐 ZCode 4.2.0）：桌面端按会话容器宽度计算对称 inset，
+   有轮次导航时由 Timeline 把 --conversation-inset 提升为 48px；只对留白插值，
+   避免拖动窗口时整段内容过渡滞后。 */
+@property --conversation-inset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 16px;
+}
+
+/* 以滚动区外的会话容器计宽，滚动条 gutter 或系统覆盖式滚动条变化时正文与输入框保持对齐。 */
+:is(.platform-mac-desktop, .platform-windows-desktop, .platform-linux-desktop) .v4-conversation-inset {
+  width: min(100%, calc(100cqw - 2 * var(--conversation-inset, 16px)));
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.platform-mac-desktop, .platform-windows-desktop, .platform-linux-desktop) .v4-conversation-inset {
+    transition: --conversation-inset 150ms ease-out;
+  }
+}
+
+/* 轮次导航条目入场：位移与横线缩放分层，避免命中区随动画抖动。 */
+@keyframes zcode-turn-navigator-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zcode-turn-navigator-enter {
+    animation: zcode-turn-navigator-enter 180ms ease-out;
+  }
+}

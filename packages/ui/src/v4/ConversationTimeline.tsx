@@ -36,7 +36,10 @@ import { ConversationTurnNavigator } from "@/v4/ConversationTurnNavigator.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 import { splitConversationTimelineLiveTail } from "@/v4/conversationTimelineLiveTail.js";
 import {
+  CONVERSATION_COMPOSER_DOCK_INLINE_PADDING_CLASS_NAME,
+  getConversationContentInsetClassName,
   getConversationContentWidthClassName,
+  getConversationScrollClassName,
 } from "@/v4/conversationLayout.js";
 import {
   createConversationTurnRenderUnitsSelector,
@@ -1693,20 +1696,11 @@ function ConversationTimelineImpl({
         onTouchMoveCapture={handleTouchMoveCapture}
         onTouchStartCapture={handleTouchStartCapture}
         onWheelCapture={handleWheelCapture}
-        className={cn(
-          // 原生滚动条按内容高度动态出现时会缩窄会话视口，导致消息与 composer
-          // 横向跳动；稳定预留 gutter，让桌面与手机 Web 共用的滚动区宽度保持不变。
-          // 只声明 overflow-y-auto 会让浏览器把横轴计算为 auto，宽内容会把
-          // 整条 Conversation 撑出横向滚动；表格和代码块应由各自内部容器滚动。
-          "min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] [--markdown-table-layout-left-inset:16px] [--markdown-table-layout-right-inset:16px] max-md:[--markdown-table-layout-left-inset:8px] max-md:[--markdown-table-layout-right-inset:8px]",
-          // 分享选择面板展开时改为 overflow-hidden：scrollTop 与 scrollbar-gutter 都保持不变，
-          // 但原生滚动条、滚轮和键盘翻页都不再能移动背景，勾选目标不会漂走。
-          backgroundScrollLocked && "!overflow-y-hidden",
-          // Conversation turn map 覆盖 timeline 左侧 48px；表格增强滚动如果仍按
-          // 普通 16px 边距借位，会有 32px 落到 turn map 下方，必须把完整占用计入左边界。
-          turnNavigatorQueryRowIds.size >= 2 &&
-            "@min-[864px]/conversation:[--markdown-table-layout-left-inset:48px]",
-        )}
+        className={getConversationScrollClassName({
+          backgroundScrollLocked,
+          centeredEmptyLayout,
+          hasTurnNavigator: turnNavigatorQueryRowIds.size >= 2,
+        })}
       >
         <div
           className={cn(
@@ -1720,6 +1714,10 @@ function ConversationTimelineImpl({
               : centeredEmptyLayout
                 ? "flex min-h-full flex-col items-center justify-center gap-4 px-4"
                 : "flex min-h-full flex-col",
+            getConversationContentInsetClassName({
+              centeredEmptyLayout,
+              hasTurnNavigator: turnNavigatorQueryRowIds.size >= 2,
+            }),
           )}
           // session 切到 draft 时内容高度骤降，Chrome 会把子树里的
           // sticky composer 选作原生 scroll anchor，并在切回后覆盖 layout/RAF 恢复值。
@@ -1762,13 +1760,7 @@ function ConversationTimelineImpl({
                 ref={virtualHistoryRef}
                 data-v4-timeline-virtual-history="true"
                 data-v4-timeline-content-column="true"
-                className={cn(
-                  // 默认（< 1280px）过渡 width/max-width/transform，让 w-full ↔ max-w-4xl
-                  // 的中等宽度切换平滑；≥1280px 触发的面板让位（max-w-6xl + 168px 左移）
-                  // 用 @min-[1280px] 降级为只过渡 transform，避免大范围跳变叠加位移抖动。
-                  "relative mx-auto w-full shrink-0 transition-[width,max-width,transform] duration-150 ease-out @min-[1280px]/conversation:transition-[transform]",
-                  contentWidthClassName,
-                  )}
+                className={cn("relative mx-auto w-full shrink-0", contentWidthClassName)}
                 style={{ height: totalSize }}
               >
                 {virtualRows.map((virtualRow) => {
@@ -1808,11 +1800,7 @@ function ConversationTimelineImpl({
                   data-v4-turn-unit="true"
                   data-turn-id={liveUnit.turnId}
                   data-v4-timeline-content-column="true"
-                  className={cn(
-                    // ≥1280px 面板让位时降级为只过渡 transform，避免大范围跳变叠加位移抖动。
-                    "relative mx-auto w-full shrink-0 transition-[width,max-width,transform] duration-150 ease-out @min-[1280px]/conversation:transition-[transform]",
-                    contentWidthClassName,
-                  )}
+                  className={cn("relative mx-auto w-full shrink-0", contentWidthClassName)}
                 >
                   <ConversationTurnGroup
                     unit={liveUnit}
@@ -1859,17 +1847,15 @@ function ConversationTimelineImpl({
                   ? "mt-3 shrink-0"
                   : centeredEmptyLayout
                     ? "shrink-0"
-                    : "sticky bottom-0",
+                    : "sticky bottom-0 pb-4",
               )}
             >
               <div
                 data-v4-composer-dock-content="true"
                 className={cn(
-                  // 同 virtual history/live tail，恢复宽度过渡避免硬跳。
-                  // ≥1280px 面板让位时降级为只过渡 transform，避免大范围跳变叠加位移抖动。
-                  "pointer-events-auto relative z-10 w-full shrink-0 transition-[width,max-width,transform] duration-150 ease-out @min-[1280px]/conversation:transition-[transform]",
+                  "pointer-events-auto relative z-10 w-full shrink-0",
                   contentWidthClassName,
-                  !centeredEmptyLayout && "px-4 pb-4",
+                  !centeredEmptyLayout && CONVERSATION_COMPOSER_DOCK_INLINE_PADDING_CLASS_NAME,
                 )}
               >
                 <div data-v4-back-to-bottom-anchor="composer-dock" className="relative">

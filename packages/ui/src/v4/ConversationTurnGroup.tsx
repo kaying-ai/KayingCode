@@ -47,6 +47,7 @@ import {
 } from "@/lib/assistantCodeComment.js";
 import { useAssistantPreviewCardsForAssistantTextRow } from "@/v4/useAssistantPreviewCardsForRow.js";
 import { shouldShowTurnChatLoading } from "@/v4/chatLoadingVisibility.js";
+import { CONVERSATION_TURN_INLINE_PADDING_CLASS_NAME } from "@/v4/conversationLayout.js";
 import {
   buildAssistantWorkRenderItems,
   formatAssistantSummaryStatistics,
@@ -1131,7 +1132,8 @@ function ConversationTurnGroupImpl({
         data-turn-id={unit.turnId}
         data-turn-key={unit.key}
       className={cn(
-        "relative mx-auto flex w-full flex-col gap-5 px-4 @md/conversation:px-6 pb-5",
+        "relative mx-auto flex w-full flex-col gap-5 pb-5",
+        CONVERSATION_TURN_INLINE_PADDING_CLASS_NAME,
         startsWithWorkflowNotificationCard ? "pt-0" : "pt-14",
       )}
     >
