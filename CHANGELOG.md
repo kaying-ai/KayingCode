@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.5](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.4...kaying-code-v0.4.5) (2026-12-27)
+
+### Bug Fixes
+
+* **ui:** align conversation layout inset and turn navigator with upstream ([eb0bcd6](https://github.com/kaying-ai/KayingCode/commit/eb0bcd69a92dcbbd034e0dd92a44357436536360))
+
 ## [0.4.4](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.3...kaying-code-v0.4.4) (2026-12-25)
 
 ### Features
