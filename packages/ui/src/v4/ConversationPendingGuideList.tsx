@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import type { QueueItem, UserInputRow } from "@zcode/shared/kayingcode-protocol-v4";
 import { useKayingCodeIntl } from "@/i18n/IntlProvider.js";
 import { ConversationTurnRow } from "@/v4/ConversationTurnRow.js";
+import { CONVERSATION_PENDING_GUIDE_INLINE_PADDING_CLASS_NAME } from "@/v4/conversationLayout.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 
 interface ConversationPendingGuideListProps {
@@ -38,7 +39,11 @@ function ConversationPendingGuideListImpl({
 
   if (rows.length === 0) return null;
   return (
-    <div data-v4-pending-guide-list="true" className="flex flex-col gap-5 pt-5">
+    // 待引导消息绕过普通轮容器，也需复用正文留白，避免气泡与输入框边缘不齐。
+    <div
+      data-v4-pending-guide-list="true"
+      className={`flex flex-col gap-5 pt-5 ${CONVERSATION_PENDING_GUIDE_INLINE_PADDING_CLASS_NAME}`}
+    >
       {rows.map((row) => (
         <ConversationTurnRow
           key={row.sourceCommandId}
