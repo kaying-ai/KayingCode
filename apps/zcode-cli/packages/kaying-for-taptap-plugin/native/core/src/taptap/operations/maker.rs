@@ -217,6 +217,8 @@ pub fn maker_build(
             "target_dir": root.to_string_lossy(),
             "entry": entry,
             "scriptsPath": scripts_path,
+            // 插件发布是显式提交/远端构建，不能被 build_preview_preference 偏好门禁拦截。
+            "build_trigger": "explicit_remote_build",
         });
         if let Some(message) = request.arguments.get("message").and_then(|v| v.as_str()) {
             arguments["message"] = serde_json::Value::String(message.to_string());

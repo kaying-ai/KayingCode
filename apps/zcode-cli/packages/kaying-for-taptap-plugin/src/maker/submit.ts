@@ -120,6 +120,8 @@ export async function submitToTapTap(
       target_dir: projectRoot,
       entry: buildLocation.entry,
       scriptsPath: buildLocation.scriptsPath,
+      // 插件发布是用户明确要求的提交/远端构建，不能被 build_preview_preference 偏好门禁拦截。
+      build_trigger: "explicit_remote_build",
       ...(input.message ? { message: input.message } : {}),
       ...(input.files?.length ? { files: input.files } : {}),
       ...(input.timeoutMs ? { timeout_ms: input.timeoutMs } : {}),

@@ -256,6 +256,7 @@ export async function restoreMakerRemoteProject(input: {
           input.env ?? "production",
           "--skip-mcp-install",
           "--skip-confirm",
+          "--no-open",
           "--json",
         ],
         cwd: projectRoot,

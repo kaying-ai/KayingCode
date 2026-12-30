@@ -1,31 +1,15 @@
 {
-	"version": 1,
-	"packages": [
-		{
-			"packageName": "@taptap/maker",
-			"version": "0.0.43",
-			"tarball": "https://registry.npmjs.org/@taptap/maker/-/maker-0.0.43.tgz",
-			"integrity": "sha512-V1+sMukv0FrjBNEi3IfRrK7Xqn2r+NRqZ7++oINqn0/mBnZuggmhc9tNxY/tMpW+qTEwhmssgOll07Hwyv7yLw==",
-			"distFiles": [
-				"maker.js"
-			],
-			"distSha512": {
-				"maker.js": "b32aaeeea667834e00897a04b20c8b2988cc6718e570ed127e4970dca96b03537d15f162da7dcde9097bb2caa9848cc9aea2bdc8a1d250d4a98bc273fce84ad1"
-			}
-		},
-		{
-			"packageName": "@taptap/instant-games-open-mcp",
-			"version": "1.24.16",
-			"tarball": "https://registry.npmjs.org/@taptap/instant-games-open-mcp/-/instant-games-open-mcp-1.24.16.tgz",
-			"integrity": "sha512-RA02vX1+qz2SpEIKuAoADLie2JJs1Ytm7vGyp+SmJDAjXz//IndQeg+m5lZO8lOne2Mf4wsvOfyvhiDiZ8Kdmg==",
-			"distFiles": [
-				"server.js",
-				"proxy.js"
-			],
-			"distSha512": {
-				"server.js": "675bb675c3d7451fe7554140b364540055ef0f2e41aac3e1cdbb89c9c14b3e5176405c88b8d6291074c42f7653503de49f5b92f14b788936a5cea77a9f3fb1e1",
-				"proxy.js": "2c790bd64cbbf83e34c1404c8efa7056e3b7faf4f3ba3d9b2c1a9289efd26fe3207c8ad615948d0d867efd84e7f200386511d79675a6d66b8e7e4e1e3329e529"
-			}
-		}
-	]
+  "version": 1,
+  "packages": [
+    {
+      "packageName": "@taptap/maker-mcp",
+      "version": "1.0.1",
+      "tarball": "https://registry.npmjs.org/@taptap/maker-mcp/-/maker-mcp-1.0.1.tgz",
+      "integrity": "sha512-iqA5Irpf8RPa0APaR8JrXa92Y1DTSAbiEHdnIeWTBVlmIh5T3/HFienDQeBqCU8AKXiQ/0S7fD8pU5HTsH2dDw==",
+      "distFiles": ["maker.js"],
+      "distSha512": {
+        "maker.js": "c0d6a8b435f2dfa523311e68fffb33620fbd0f0184a6b6f6079b15cbdfc1e02d7d1a7be94c452fec1833ed3b3fa370c132bf235b021f1bb65eaeb97e5effb337"
+      }
+    }
+  ]
 }

@@ -18,9 +18,7 @@ function functionSource(source: string, name: string) {
   assert.ok(match, `${name} is missing from the distributed runtime`);
   const start = match.index;
   const braceStart = source.indexOf("{", start);
-  const modes: Array<{ type: "code" | "template"; braces: number }> = [
-    { type: "code", braces: 0 },
-  ];
+  const modes: Array<{ type: "code" | "template"; braces: number }> = [{ type: "code", braces: 0 }];
   for (let i = braceStart; i < source.length; i += 1) {
     const top = modes[modes.length - 1];
     const ch = source[i];
@@ -81,9 +79,11 @@ test("locked Maker distribution and notices match the audited upstream", async (
     }
   }
   const maker = lock.packages.find(
-    (pkg: { packageName: string }) => pkg.packageName === "@taptap/maker",
+    (pkg: { packageName: string }) => pkg.packageName === "@taptap/maker-mcp",
   );
-  assert.equal(maker.version, "0.0.43");
+  assert.equal(maker.version, "1.0.1");
+  assert.equal(lock.packages.length, 1);
+  assert.deepEqual(maker.distFiles, ["maker.js"]);
   const source = await bundle();
   assert.ok(source.includes(`TapTap Maker MCP version: ${maker.version}`));
   assert.match(source, /failure\.stderr\/stdout.+重试插件发布/u);
@@ -92,14 +92,17 @@ test("locked Maker distribution and notices match the audited upstream", async (
     /再用 `taptap-maker git sync --target-dir <项目目录>` 合并并重试原提交\/构建操作/u,
   );
   const push = functionSource(source, "pushMakerProject");
-  assert.ok(!push.includes("remoteSyncStatus"), "preflight must not merge remote files");
+  for (const forbidden of [
+    "remoteSyncStatus",
+    "pulledFromRemote",
+    "inspectMakerRemoteSyncStatus(",
+    "mergeMakerRemote(",
+  ]) {
+    assert.ok(!push.includes(forbidden), `pushMakerProject must not keep ${forbidden}`);
+  }
   assert.ok(push.includes("pushMakerProjectWithHistoryFallback"));
   assert.ok(push.includes("repairCloudWorkspace"), "upstream cloud repair must be retained");
   assert.ok(push.includes("mergeMakerProjectHistoryPreservingLocal"));
-  assert.ok(
-    !push.includes("await mergeMakerRemote("),
-    "cloud repair must not import remote content",
-  );
 });
 
 for (const scenario of ["diverged", "cloud repair"])

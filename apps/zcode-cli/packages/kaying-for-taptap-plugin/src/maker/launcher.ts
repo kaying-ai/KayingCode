@@ -28,12 +28,10 @@ export interface MakerLaunch {
   env: Record<string, string>;
 }
 
-export type MakerBundleName = "maker" | "server" | "proxy";
+export type MakerBundleName = "maker";
 
-const BUNDLE_FILES: Record<MakerBundleName, "maker.js" | "server.js" | "proxy.js"> = {
+const BUNDLE_FILES: Record<MakerBundleName, "maker.js"> = {
   maker: "maker.js",
-  server: "server.js",
-  proxy: "proxy.js",
 };
 
 export function resolveMakerBundle(name: MakerBundleName): string {

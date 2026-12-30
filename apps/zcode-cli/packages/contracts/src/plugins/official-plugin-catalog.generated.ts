@@ -257,7 +257,7 @@ export const GENERATED_OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginRelea
   },
   {
     name: "kaying-for-taptap",
-    version: "0.1.3",
+    version: "0.1.4",
     rootCandidates: [
       "packages/kaying-for-taptap-plugin",
       "../kaying-for-taptap-plugin",
@@ -399,9 +399,8 @@ export const GENERATED_OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginRelea
       "skills/threejs-to-taptapmaker/references/visual-compare.md",
       "commands/transcribe-web-game.md",
       "vendor/instant-games-open-mcp/dist/maker.js",
-      "vendor/instant-games-open-mcp/dist/proxy.js",
-      "vendor/instant-games-open-mcp/dist/server.js",
       "vendor/instant-games-open-mcp/LICENSE",
+      "vendor/instant-games-open-mcp/THIRD_PARTY_NOTICES.md",
       "vendor/instant-games-open-mcp/upstream-lock.json",
     ],
     runtimeTopLevelPaths: ["bin", "vendor"],
