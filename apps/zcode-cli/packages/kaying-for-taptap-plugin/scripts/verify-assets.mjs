@@ -24,6 +24,7 @@ for (const relativePath of [
   "THIRD_PARTY_NOTICES.md",
   "dist/mcp/server.js",
   "vendor/instant-games-open-mcp/LICENSE",
+  "vendor/instant-games-open-mcp/THIRD_PARTY_NOTICES.md",
   "commands/transcribe-web-game.md",
   "skills/threejs-to-taptapmaker/SKILL.md",
   "skills/threejs-to-taptapmaker/references/acceptance.md",

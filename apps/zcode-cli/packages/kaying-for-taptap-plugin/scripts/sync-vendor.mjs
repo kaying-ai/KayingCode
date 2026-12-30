@@ -1,14 +1,13 @@
 /**
- * 下载并校验 TapTap vendor 运行时（@taptap/maker + @taptap/instant-games-open-mcp）。
- * 以 vendor/instant-games-open-mcp/upstream-lock.json 为唯一版本源；
+ * 下载并校验 TapTap Maker vendor 运行时（@taptap/maker-mcp）。
+ * 以 vendor/instant-games-open-mcp/upstream-lock.json 为唯一版本源（目录名是兼容路径）；
  * 拉取 tarball 后校验 npm integrity，抽出 dist 文件，打上 Kaying push 策略补丁，
- * 并回写逐文件 SHA-512，供 verify-assets.mjs 复核。
+ * 清理锁文件之外的旧 dist 文件，并回写逐文件 SHA-512，供 verify-assets.mjs 复核。
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -66,6 +65,10 @@ function sha512Hex(bytes) {
  * Maker 远端拒绝 non-fast-forward（含 --force）。TapTap Maker 工程在本插件里是
  * 单所有者工作区：本地文件快照（含删除与资源变更）权威。远端历史推进时只用 ours
  * 合并对齐历史，绝不让远端内容覆盖本地快照。
+ *
+ * 1.0.1 的 maker.js 是「格式化头部 + 单个函数体压成一行」的混合 bundle，
+ * 不能再按旧版的格式化/全压缩两套锚点匹配；这里按 1.0.1 的实际函数体定点替换，
+ * 并在写入前断言补丁后的 pushMakerProject 不再包含远端合并/实例化预检。
  */
 async function patchMakerPushPolicy(bundlePath) {
   let source = await readFile(bundlePath, "utf8");
@@ -75,86 +78,50 @@ async function patchMakerPushPolicy(bundlePath) {
     return text.replace(pattern, replacement);
   };
 
-  const patchFormattedPush = (text) => {
-    const pushFunction =
-      /\nasync function pushMakerProject\(options\d*\) \{[\s\S]*?(?=\n(?:async )?function \w+\()/;
-    if (!pushFunction.test(text)) throw new Error("Maker push function missing");
-    return text.replace(pushFunction, (body) => {
-      // 保留上游重试与云端修复，只替换会引入远端文件的路径。
-      body = requiredReplace(
-        body,
-        /\n {2}const remoteSyncStatus = await inspectMakerRemoteSyncStatus\(cwd\);[\s\S]*?\n {2}const statusBefore/,
-        `\n  // ${makerPushPolicyMarker}: local plugin files remain authoritative.\n  const statusBefore`,
-        "remote sync preflight",
-      );
-      body = requiredReplace(
-        body,
-        /\n {2}if \(remoteSyncStatus.status === "diverged"\) \{[\s\S]*?\n {2}\}/,
-        "",
-        "diverged merge",
-      );
-      body = requiredReplace(
-        body,
-        /return gitStepWithTransientRetry\(\["push", "origin", `HEAD:\$\{branch\}`\], \{\n {6}cwd,\n {6}stage: "push",\n {6}onProgress: (options\d*)\.onProgress\n {4}\}\);/,
-        (_match, optionsName) =>
-          `return pushMakerProjectWithHistoryFallback(branch, cwd, ${optionsName}.onProgress);`,
-        "push call",
-      );
-      body = requiredReplace(
-        body,
-        / {4}const mergeFailure = await mergeMakerRemote\(cwd, branch, (options\d*)\.onProgress\);\n {4}if \(mergeFailure\) return failed\(mergeFailure, cloudRepair\);/,
-        (_match, optionsName) =>
-          `    try {\n      await mergeMakerProjectHistoryPreservingLocal(cwd, branch, ${optionsName}.onProgress);\n    } catch (mergeError) {\n      return failed(toMakerGitFailure(mergeError, "merge"), cloudRepair);\n    }`,
-        "cloud repair merge",
-      );
-      // ours 合并会生成新提交，成功回执必须报告最终 HEAD，不能继续返回合并前的 commit。
-      return body.replaceAll(
-        "transientRetries += await push();",
-        'transientRetries += await push();\n    commitHash = (await readGit(["rev-parse", "--short", "HEAD"], cwd)).trim();',
-      );
-    });
-  };
-
-  const patchMinifiedPush = (text) => {
-    let patched = requiredReplace(
-      text,
-      /let remoteSyncStatus=await inspectMakerRemoteSyncStatus\(cwd\);[\s\S]*?(?=let statusBefore=)/,
-      `/* ${makerPushPolicyMarker}: local plugin files remain authoritative. */`,
-      "remote sync preflight",
-    );
-    patched = requiredReplace(
-      patched,
-      /if\(remoteSyncStatus\.status==="diverged"\)\{let mergeFailure=await mergeMakerRemote\(cwd,branch,options\d*\.onProgress\);if\(mergeFailure\)return failed\(mergeFailure\);commitHash=\(await readGit\(\["rev-parse","--short","HEAD"\],cwd\)\)\.trim\(\)\}/,
-      "",
-      "diverged merge",
-    );
-    patched = requiredReplace(
-      patched,
-      /gitStepWithTransientRetry\(\["push","origin",`HEAD:\$\{branch\}`\],\{cwd,stage:"push",onProgress:(options\d*)\.onProgress\}\)/,
-      (_match, optionsName) =>
-        `pushMakerProjectWithHistoryFallback(branch,cwd,${optionsName}.onProgress)`,
-      "push call",
-    );
-    patched = requiredReplace(
-      patched,
-      /let mergeFailure=await mergeMakerRemote\(cwd,branch,(options\d*)\.onProgress\);if\(mergeFailure\)return failed\(mergeFailure,cloudRepair\);/,
-      (_match, optionsName) =>
-        `try{await mergeMakerProjectHistoryPreservingLocal(cwd,branch,${optionsName}.onProgress)}catch(mergeError){return failed(toMakerGitFailure(mergeError,"merge"),cloudRepair)};`,
-      "cloud repair merge",
-    );
-    // ours 合并会生成新提交，成功回执必须报告最终 HEAD，不能继续返回合并前的 commit。
-    return patched.replaceAll(
-      "transientRetries+=await push()",
-      'transientRetries+=await push(),commitHash=(await readGit(["rev-parse","--short","HEAD"],cwd)).trim()',
-    );
-  };
-
-  if (!source.includes("async function pushMakerProject(")) {
+  const pushStartMarker = "async function pushMakerProject(";
+  if (!source.includes(pushStartMarker)) {
     throw new Error("Maker push function missing");
   }
-  source = source.includes("\nasync function pushMakerProject(")
-    ? patchFormattedPush(source)
-    : patchMinifiedPush(source);
+
+  source = requiredReplace(
+    source,
+    /let pulledFromRemote=!1,remoteSyncStatus=await inspectMakerRemoteSyncStatus\(cwd\);[\s\S]*?,statusBefore=await readGit\(\["status","--porcelain"\],cwd\)/,
+    `/* ${makerPushPolicyMarker}: local plugin files remain authoritative. */\nlet readPullCloudNotice=async()=>void 0,statusBefore=await readGit(["status","--porcelain"],cwd)`,
+    "remote sync preflight",
+  );
+  source = requiredReplace(
+    source,
+    /if\(remoteSyncStatus\.status==="diverged"\)\{let mergeFailure=await mergeMakerRemote\(cwd,branch,(options\d*)\.onProgress\);if\(mergeFailure\)return failed\(mergeFailure\);commitHash=\(await readGit\(\["rev-parse","--short","HEAD"\],cwd\)\)\.trim\(\)\}/,
+    "",
+    "diverged merge",
+  );
+  source = requiredReplace(
+    source,
+    /let push=\(\)=>\((options\d*)\.onProgress\?\.\(\{progress:65,total:100,phase:"push",message:`Pushing Maker project to \$\{branch\}`\}\),gitStepWithTransientRetry\(\["push","origin",`HEAD:\$\{branch\}`\],\{cwd,stage:"push",onProgress:(options\d*)\.onProgress\}\)\);/,
+    (_match, optionsName, secondOptionsName) => {
+      if (secondOptionsName !== optionsName) {
+        throw new Error("Maker push policy patch found inconsistent options names");
+      }
+      return `let push=()=>(${optionsName}.onProgress?.({progress:65,total:100,phase:"push",message:\`Pushing Maker project to \${branch}\`}),pushMakerProjectWithHistoryFallback(branch,cwd,${optionsName}.onProgress));`;
+    },
+    "push call",
+  );
+  source = requiredReplace(
+    source,
+    /let mergeFailure=await mergeMakerRemote\(cwd,branch,(options\d*)\.onProgress\);if\(mergeFailure\)return failed\(mergeFailure,cloudRepair\);/,
+    (_match, optionsName) =>
+      `try{await mergeMakerProjectHistoryPreservingLocal(cwd,branch,${optionsName}.onProgress)}catch(mergeError){return failed(toMakerGitFailure(mergeError,"merge"),cloudRepair)};`,
+    "cloud repair merge",
+  );
+  const pushCallCount = (source.match(/transientRetries\+=await push\(\)/g) ?? []).length;
+  if (pushCallCount < 2) {
+    throw new Error(`Maker push policy patch expected 2 push calls, found ${pushCallCount}`);
+  }
+  // ours 合并会生成新提交，成功回执必须报告最终 HEAD，不能继续返回合并前的 commit。
+  source = source.replaceAll(
+    "transientRetries+=await push()",
+    'transientRetries+=await push(),commitHash=(await readGit(["rev-parse","--short","HEAD"],cwd)).trim()',
+  );
   const helpers = [
     "",
     "async function mergeMakerProjectHistoryPreservingLocal(cwd, branch, onProgress) {",
@@ -175,7 +142,7 @@ async function patchMakerPushPolicy(bundlePath) {
     "  }",
     "}",
   ].join("\n");
-  const pushStart = source.indexOf("async function pushMakerProject(");
+  const pushStart = source.indexOf(pushStartMarker);
   if (pushStart === -1) throw new Error("Maker push function missing");
   source = `${source.slice(0, pushStart)}${helpers}\n${source.slice(pushStart)}`;
   source = requiredReplace(
@@ -184,6 +151,26 @@ async function patchMakerPushPolicy(bundlePath) {
     "然后重试插件发布。历史推进时插件只获取远端历史并以 ours 合并保留本地文件，不手动 pull/rebase 或 git sync",
     "remote diagnosis sync guidance",
   );
+  const patchedPushStart = source.indexOf(pushStartMarker);
+  const patchedPushEnd = source.indexOf("function operationInProgressFailure(", patchedPushStart);
+  if (patchedPushEnd === -1) throw new Error("Maker push function end missing");
+  const patchedPush = source.slice(patchedPushStart, patchedPushEnd);
+  for (const forbidden of [
+    "mergeMakerRemote(",
+    "inspectMakerRemoteSyncStatus(",
+    "remoteSyncStatus",
+    "pulledFromRemote",
+  ]) {
+    if (patchedPush.includes(forbidden)) {
+      throw new Error(`Maker push policy patch left forbidden reference: ${forbidden}`);
+    }
+  }
+  if (
+    !patchedPush.includes("pushMakerProjectWithHistoryFallback") ||
+    !patchedPush.includes("mergeMakerProjectHistoryPreservingLocal")
+  ) {
+    throw new Error("Maker push policy patch did not wire local-authoritative helpers");
+  }
   await writeFile(bundlePath, source, "utf8");
 }
 
@@ -213,7 +200,7 @@ async function downloadAndExtract(source) {
       await copyFile(sourcePath, destinationPath);
       console.log(`  [ok] ${source.packageName}/dist/${fileName}`);
     }
-    if (source.packageName === "@taptap/maker") {
+    if (source.packageName === "@taptap/maker-mcp") {
       await patchMakerPushPolicy(join(vendorDistDir, "maker.js"));
       console.log("  [ok] maker.js push-policy patch applied");
     }
@@ -231,28 +218,56 @@ async function writeDistSha512(lock) {
       source.distSha512[fileName] = sha512Hex(bytes);
     }
   }
-  await writeFile(lockPath, `${JSON.stringify(lock, null, "\t")}\n`, "utf8");
+  const serialized = `${JSON.stringify(lock, null, 2)}\n`.replace(
+    /"distFiles": \[\n([\s\S]*?)\n\s*\]/g,
+    (_match, entries) => {
+      const items = entries
+        .split(",\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      return `"distFiles": [${items.join(", ")}]`;
+    },
+  );
+  await writeFile(lockPath, serialized, "utf8");
   console.log(`  [ok] wrote distSha512 to upstream-lock.json`);
 }
 
-/** lock 里已记录的 dist 哈希是否与磁盘一致（缺文件或缺哈希都算不一致）。 */
+function lockedDistFiles(lock) {
+  return new Set(lock.packages.flatMap((source) => source.distFiles));
+}
+
+async function removeStaleDistFiles(lock) {
+  const expected = lockedDistFiles(lock);
+  for (const fileName of await readdir(vendorDistDir)) {
+    if (expected.has(fileName)) continue;
+    await rm(join(vendorDistDir, fileName), { recursive: true, force: true });
+    console.log(`  [ok] removed stale vendor dist/${fileName}`);
+  }
+}
+
+/** lock 里已记录的 dist 哈希是否与磁盘一致（缺文件、缺哈希或存在旧包残留都算不一致）。 */
 function isVendorDistCurrent(lock) {
+  const expected = lockedDistFiles(lock);
   for (const source of lock.packages) {
     for (const fileName of source.distFiles) {
-      const expected = source.distSha512?.[fileName];
-      if (!expected) return false;
+      const expectedHash = source.distSha512?.[fileName];
+      if (!expectedHash) return false;
       const filePath = join(vendorDistDir, fileName);
       if (!existsSync(filePath)) return false;
       const actual = sha512Hex(readFileSync(filePath));
-      if (actual !== expected) return false;
+      if (actual !== expectedHash) return false;
     }
+  }
+  if (!existsSync(vendorDistDir)) return false;
+  for (const fileName of readdirSync(vendorDistDir)) {
+    if (!expected.has(fileName)) return false;
   }
   return true;
 }
 
 /**
- * 构建前置：vendor dist 已按 lock 校验通过则跳过下载（离线可复现）；
- * 缺失/不一致时下载、打补丁并回写哈希。
+ * 构建前置：vendor dist 已按 lock 校验通过且没有旧包残留则跳过下载（离线可复现）；
+ * 缺失/不一致时下载、打补丁、清理旧文件并回写哈希。
  */
 export async function ensureVendorAssets({ force = false } = {}) {
   const lock = readLock();
@@ -264,6 +279,7 @@ export async function ensureVendorAssets({ force = false } = {}) {
     await downloadAndExtract(source);
   }
   await writeDistSha512(lock);
+  await removeStaleDistFiles(lock);
   return { status: "synced" };
 }
 

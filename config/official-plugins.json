@@ -417,9 +417,8 @@
         "skills/threejs-to-taptapmaker/references/visual-compare.md",
         "commands/transcribe-web-game.md",
         "vendor/instant-games-open-mcp/dist/maker.js",
-        "vendor/instant-games-open-mcp/dist/proxy.js",
-        "vendor/instant-games-open-mcp/dist/server.js",
         "vendor/instant-games-open-mcp/LICENSE",
+        "vendor/instant-games-open-mcp/THIRD_PARTY_NOTICES.md",
         "vendor/instant-games-open-mcp/upstream-lock.json"
       ],
       "buildScript": "build",
@@ -433,8 +432,7 @@
         "skills/visual-repair-loop/SKILL.md",
         "skills/visual-repair-loop/references/visual-review.md",
         "vendor/instant-games-open-mcp/dist/maker.js",
-        "vendor/instant-games-open-mcp/dist/proxy.js",
-        "vendor/instant-games-open-mcp/dist/server.js"
+        "vendor/instant-games-open-mcp/THIRD_PARTY_NOTICES.md"
       ],
       "nativeRequiredPaths": {
         "all": [

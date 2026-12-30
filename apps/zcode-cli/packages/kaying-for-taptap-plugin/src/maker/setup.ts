@@ -247,6 +247,7 @@ export async function initMakerProject(input: {
         "production",
         "--skip-mcp-install",
         "--skip-confirm",
+        "--no-open",
         "--json",
       ],
       cwd: projectRoot,

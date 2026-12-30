@@ -11,10 +11,12 @@ export function getKayingForTaptapPackageRoot(): string {
 }
 
 export function getVendorRoot(): string {
+  // 目录名保留为历史兼容路径，现有 kaying-for-taptap-core 二进制与官方插件 seed 路径依赖它；
+  // 该目录现在只承载 @taptap/maker-mcp 的 dist/maker.js 与许可/锁文件。
   return path.join(getKayingForTaptapPackageRoot(), "vendor", "instant-games-open-mcp");
 }
 
-export function getVendorDistPath(fileName: "maker.js" | "server.js" | "proxy.js"): string {
+export function getVendorDistPath(fileName: "maker.js"): string {
   return path.join(getVendorRoot(), "dist", fileName);
 }
 
