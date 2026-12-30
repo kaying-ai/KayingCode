@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.6](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.5...kaying-code-v0.4.6) (2026-12-30)
+
+### Features
+
+* **taptap:** migrate Maker runtime to @taptap/maker-mcp 1.0.1 ([9397f11](https://github.com/kaying-ai/KayingCode/commit/9397f118c346ae47defd18839e704a43b23b2503))
+
 ## [0.4.5](https://github.com/kaying-ai/KayingCode/compare/kaying-code-v0.4.4...kaying-code-v0.4.5) (2026-12-27)
 
 ### Bug Fixes
